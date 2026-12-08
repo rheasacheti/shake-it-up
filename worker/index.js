@@ -88,8 +88,9 @@ function ingredientKey(recipe) {
 }
 function hydrated(recipe,printed=null) {
   const base=printed||CATALOG.find(r=>r.id===recipe.id||r.id===recipe.catalogId)||(recipe.collection!=='others'&&CATALOG.find(r=>nameKey(r.name)===nameKey(recipe.name)));
-  // Notes and aliases may have saved a copy of the former default recording.
-  const previousRevengeDefault=base?.id==='bitter-than-revenge'&&recipe.song?.youtubeUrl==='https://www.youtube.com/watch?v=EH70M5OeS4o'&&!recipe.song.url&&nameKey(recipe.song.title)==='betterthanrevengetaylorsversion';
+  // Notes and aliases may have saved a copy of an older default recording/link.
+  const oldRevengeVideo=['EH70M5OeS4o','ziRR-doZAtg'].some(id=>recipe.song?.youtubeUrl==='https://www.youtube.com/watch?v='+id);
+  const previousRevengeDefault=base?.id==='bitter-than-revenge'&&oldRevengeVideo&&(!recipe.song.url||recipe.song.url===base.song.url)&&['betterthanrevenge','betterthanrevengetaylorsversion'].includes(nameKey(recipe.song.title));
   const song=previousRevengeDefault?base.song:recipe.song?.title?recipe.song:(base?.song||{title:'',album:'',url:'',youtubeUrl:''});
   return {...(base||{}),...recipe,collection:base?'book':'others',catalogId:base?.id||null,aliases:Array.isArray(recipe.aliases)?recipe.aliases:[],notes:recipe.notes||'',song};
 }

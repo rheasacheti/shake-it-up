@@ -20,3 +20,5 @@
 .setup-steps{font-size:14px;line-height:1.7;color:#72647f;padding-left:21px;margin:20px 0 25px}.setup-steps li{padding-left:3px;margin-bottom:12px}.setup-recheck{display:block;text-align:center;color:#354694;font-size:14px;margin-top:18px;text-underline-offset:4px}
 
 .toast{display:flex;align-items:center;gap:18px}.toast-undo{color:white;border:1px solid #ffffff80;border-radius:5px;font-size:14px;font-weight:700;padding:5px 10px;flex-shrink:0}.card-undo{margin-top:9px}.card-undo .text-button{font-size:13px;color:#8b667f}.pour-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}.remove-pour{font-size:13px;color:#9a5a73}.remove-pour svg{width:15px;height:15px}.collection-note>.text-button{margin-left:auto;white-space:nowrap}.hero-sticker strong{font-size:27px}@media(max-width:760px){.main-nav{gap:8px;justify-content:space-between}.nav-link{font-size:14px}.pour-heading{align-items:flex-start;flex-wrap:wrap}}
+
+.song-links{margin-top:12px}.song-links a{font-size:13px}

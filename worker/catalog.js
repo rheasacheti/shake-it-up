@@ -73,7 +73,7 @@ const SOUNDTRACKS = {
   "bitter-than-revenge": [
     "Better Than Revenge",
     "Speak Now (2010)",
-    "ziRR-doZAtg",
+    "R5tuYi0bKuQ",
     "https://music.apple.com/us/song/better-than-revenge/1440920711"
   ],
   "shake-of-grace": [
