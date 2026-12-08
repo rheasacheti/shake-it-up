@@ -617,11 +617,11 @@ const RECIPE_DETAILS = {
     "ingredients": [
       {
         "name": "Gin",
-        "amount": "2 oz."
+        "amount": "2 oz. (60 ml / 4 tbsp.)"
       },
       {
         "name": "Fresh lemon juice",
-        "amount": "1 oz."
+        "amount": "1 oz. (30 ml / 2 tbsp.)"
       },
       {
         "name": "Superfine (caster) sugar",

@@ -2,7 +2,7 @@
 
 A personal cocktail journal: save recipes, ingredients, photos, tasting notes, and a soundtrack for every pour.
 
-The starting collection is ready when the site opens. New drinks go in **Others**. Matching names or complete ingredient quantities are combined with the existing cocktail; alternate names appear in its notes. You can also explicitly link a new name to an existing drink. Each dated pour can be removed individually, and Undo latest removes only the most recent pour.
+The starting collection is ready when the site opens. New drinks go in **Others**. Matching names or complete ingredient quantities are combined with the existing cocktail; alternate names appear in its notes. You can also explicitly link a new name to an existing drink. Each dated pour can be removed individually, and Undo latest removes only the most recent pour. Cocktails you add to Others can be deleted from their details or edit screen. A confirmation explains that their saved pours, photos, notes, and favorite are deleted as well; the starting collection remains available.
 
 ## Development
 

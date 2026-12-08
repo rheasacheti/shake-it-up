@@ -93,12 +93,14 @@ function formatJohnIngredients(ingredients, defaults) {
     let printed=defaults.find(i=>nameKey(i.name)===nameKey(ingredient.name));
     let amount=String(ingredient.amount||'').trim();
     if(!printed&&!amount){
-      printed=defaults.find(i=>nameKey(ingredient.name)===nameKey(i.name+i.amount)||nameKey(ingredient.name)===nameKey(i.name+i.amount.replace(/^1 dash$/,'dash')));
+      printed=defaults.find(i=>[i.amount,i.amount.split(' (')[0],i.amount.replace(/^1 dash$/,'dash')].some(value=>nameKey(ingredient.name)===nameKey(i.name+value)));
       if(printed)amount=printed.amount;
     }
     amount=amount.replace(/^(\d+(?:\.\d+)?|\d+\/\d+|[¼½¾⅛⅓⅔])\s*(oz|tsp|tbsp)\.?$/i,(_,value,unit)=>value+' '+unit.toLowerCase()+'.');
     if(nameKey(ingredient.name)==='angosturabittersoptional'&&/^(?:a\s+)?dash\.?$/i.test(amount))amount='1 dash';
     if(nameKey(ingredient.name)==='sodawater'&&!amount)amount='To top up';
+    const unitKey=value=>String(value).toLowerCase().replace(/\s+/g,'').replace(/\.$/,'');
+    if(printed&&unitKey(amount)===unitKey(printed.amount.split(' (')[0]))amount=printed.amount;
     return {...ingredient,name:printed?.name||ingredient.name,amount};
   });
 }
@@ -278,6 +280,21 @@ async function api(request, env, url) {
     const data = await readJson(request);
     const result=await saveRecipe(env,user,data);
     return json(result);
+  }
+  if (path.startsWith('/api/recipes/') && request.method === 'DELETE') {
+    const id=validId(path.slice('/api/recipes/'.length));
+    const recipe=await recipeFor(env,user,id);
+    if(!recipe)return json({ok:true,deleted:false});
+    if(recipe.collection!=='others')fail(403,'Only cocktails you add to Others can be deleted.');
+    const photos=await env.DB.prepare('SELECT object_key FROM photos WHERE user_id = ? AND entry_id IN (SELECT id FROM entries WHERE user_id = ? AND recipe_id = ?)').bind(user,user,id).all();
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM photos WHERE user_id = ? AND entry_id IN (SELECT id FROM entries WHERE user_id = ? AND recipe_id = ?)').bind(user,user,id),
+      env.DB.prepare('DELETE FROM entries WHERE user_id = ? AND recipe_id = ?').bind(user,id),
+      env.DB.prepare('DELETE FROM favorites WHERE user_id = ? AND recipe_id = ?').bind(user,id),
+      env.DB.prepare('DELETE FROM recipes WHERE user_id = ? AND id = ?').bind(user,id)
+    ]);
+    if(photos.results.length)await env.BUCKET.delete(photos.results.map(p=>p.object_key));
+    return json({ok:true,deleted:true});
   }
   if (path === '/api/favorites' && request.method === 'POST') {
     const data = await readJson(request); const id = validId(data.recipeId);

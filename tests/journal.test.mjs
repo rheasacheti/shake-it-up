@@ -203,3 +203,48 @@ test('new source details fill empty old recipes while preserving custom recipes,
   state=await(await request('/api/state')).json();saved=state.recipes.find(r=>r.id===id);
   assert.deepEqual(saved.ingredients,custom.ingredients);assert.equal(saved.method,custom.method);assert.equal(saved.glass,custom.glass);assert.equal(saved.notes,'Keep this note');assert.equal(state.entries[0].id,'keep-memory');
 });
+
+test('deleting an added cocktail removes its pours, photos and favorite while preserving other drinks and journals',async t=>{
+  const {post,request,entry,objects}=setup(t);
+  const create={id:'new-delete',name:'My deletable cocktail',ingredients:[],notes:'A personal recipe'};
+  const added=(await(await post('/api/recipes',create)).json()).recipe;
+  const otherOwner=(await(await post('/api/recipes',create,'someone-else')).json()).recipe;assert.equal(otherOwner.id,added.id);
+  const keep=(await(await post('/api/recipes',{id:'new-keep',name:'My keeper',ingredients:[]})).json()).recipe;
+  for(const [id,recipeId,user] of [['remove-one',added.id,'rhea'],['remove-two',added.id,'rhea'],['keep-pour',keep.id,'rhea'],['remove-one',added.id,'someone-else']]){
+    const form=entry(id,true);form.set('recipeId',recipeId);assert.equal((await request('/api/entries',{method:'POST',body:form},user)).status,201);
+  }
+  const attach=new FormData();attach.set('id','extra-delete-photo');attach.set('entryId','remove-one');attach.set('photo',new Blob([png]),'another.png');
+  assert.equal((await request('/api/photos',{method:'POST',body:attach})).status,201);
+  await post('/api/favorites',{recipeId:added.id,value:true});await post('/api/favorites',{recipeId:keep.id,value:true});await post('/api/favorites',{recipeId:added.id,value:true},'someone-else');
+  await post('/api/pantry',{id:'keep-bottle',name:'My gin',quantity:'1 bottle'});assert.equal(objects.size,5);
+  const response=await request('/api/recipes/'+added.id,{method:'DELETE'});assert.equal(response.status,200);assert.equal((await response.json()).deleted,true);
+  const mine=await(await request('/api/state')).json();assert.equal(mine.recipes.length,66);assert.ok(!mine.recipes.some(r=>r.id===added.id));assert.ok(mine.recipes.some(r=>r.id===keep.id));
+  assert.deepEqual(mine.entries.map(e=>e.id),['keep-pour']);assert.equal(mine.photos.length,1);assert.deepEqual(mine.favorites,[keep.id]);assert.equal(mine.pantry.length,1);
+  const theirs=await(await request('/api/state',{},'someone-else')).json();assert.ok(theirs.recipes.some(r=>r.id===added.id));assert.equal(theirs.entries.length,1);assert.equal(theirs.photos.length,1);assert.deepEqual(theirs.favorites,[added.id]);assert.equal(objects.size,2);
+  assert.equal((await request('/api/photos/remove-one')).status,404);assert.equal((await request('/api/photos/remove-one',{},'someone-else')).status,200);assert.equal((await request('/api/photos/keep-pour')).status,200);
+  const repeated=await request('/api/recipes/'+added.id,{method:'DELETE'});assert.equal(repeated.status,200);assert.equal((await repeated.json()).deleted,false);
+  const stale=entry('stale-save');stale.set('recipeId',added.id);assert.equal((await request('/api/entries',{method:'POST',body:stale})).status,404);
+});
+
+test('cocktail deletion requires its owner, the same origin, and a personally added drink',async t=>{
+  const {post,request,entry}=setup(t);
+  const added=(await(await post('/api/recipes',{id:'new-private',name:'Only my cocktail',ingredients:[]})).json()).recipe;
+  const path='/api/recipes/'+added.id;
+  assert.equal((await request(path,{method:'DELETE'},null)).status,401);
+  assert.equal((await request(path,{method:'DELETE',headers:{origin:'https://other.test'}})).status,403);
+  const nonOwner=await request(path,{method:'DELETE'},'someone-else');assert.equal(nonOwner.status,200);assert.equal((await nonOwner.json()).deleted,false);
+  assert.ok((await(await request('/api/state')).json()).recipes.some(r=>r.id===added.id));
+  await post('/api/favorites',{recipeId:'fiftini',value:true});await request('/api/entries',{method:'POST',body:entry('protected',true)});
+  assert.equal((await request('/api/recipes/fiftini',{method:'DELETE'})).status,403);
+  const state=await(await request('/api/state')).json();assert.equal(state.recipes.length,66);assert.equal(state.entries.length,1);assert.equal(state.photos.length,1);assert.deepEqual(state.favorites,['fiftini']);
+});
+
+test('failed cocktail deletion rolls back all database changes and keeps its photo bytes',async t=>{
+  const {post,request,entry,env,objects}=setup(t);
+  const added=(await(await post('/api/recipes',{id:'new-failure',name:'Keep if deletion fails',ingredients:[]})).json()).recipe;
+  const form=entry('rollback-pour',true);form.set('recipeId',added.id);await request('/api/entries',{method:'POST',body:form});await post('/api/favorites',{recipeId:added.id,value:true});
+  const original=env.DB.batch;
+  env.DB.batch=statements=>original([...statements.slice(0,2),env.DB.prepare('DELETE FROM deliberately_missing_table'),...statements.slice(2)]);
+  assert.equal((await request('/api/recipes/'+added.id,{method:'DELETE'})).status,500);env.DB.batch=original;
+  const state=await(await request('/api/state')).json();assert.ok(state.recipes.some(r=>r.id===added.id));assert.equal(state.entries.length,1);assert.equal(state.photos.length,1);assert.deepEqual(state.favorites,[added.id]);assert.equal(objects.size,1);assert.equal((await request('/api/photos/rollback-pour')).status,200);
+});
