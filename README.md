@@ -40,9 +40,9 @@ If storage or the passphrase is missing, the site gives setup instructions and n
 
 ## Faithful to the book
 
-- The initial **10 cocktail titles** are confirmed in [the publisher's listing](https://www.hachette.co.uk/titles/none/shake-it-up/9781035419869/). The book contains 65 cocktails; the remaining titles can be added from your copy.
-- Ingredients, quantities, methods, page numbers, and suggested-listening pairings are intentionally empty until transcribed from the book. No recipes or song mappings are invented.
-- “Add from my book” and “Add book details” require a page reference and explicit confirmation. The original publisher-listed titles are preserved.
+- The catalogue includes **65 title/page entries** from [the Ingram Syndetics contents listing at Better World Books](https://www.betterworldbooks.com/product/detail/shake-it-up-delicious-cocktails-inspired-by-the-music-of-taylor-swift-9781035419869). The original ten publisher-confirmed names and IDs remain stable. The source has a garbled conjunction in the page 120 title; that raw entry is explicitly flagged for checking and can be corrected from the book.
+- Ingredient quantities, methods, and suggested-listening pairings are not available in the contents listing. Those fields remain empty until readable recipe pages are supplied. No recipe or song mapping is inferred from a cocktail name or a generic classic recipe. Page numbers are imported from the online contents.
+- “Add from my book” and “Add book details” require a page reference and explicit confirmation. Existing titles are preserved; the flagged unclear title can be corrected after checking its page. Newly catalogued titles are matched to existing personal entries without changing IDs referenced by journal entries or favorites.
 - You can log a cocktail and add photos while following the physical book. Adding a photo to an existing pour never creates a second pour.
 - Bar-cart matching compares ingredient names, ignoring case, whitespace, and accents. It does not infer substitutes or sufficient quantities.
 
@@ -75,7 +75,7 @@ Live playback still needs verification with a configured Apple developer account
 
 - `public/`: responsive, accessible browser UI. Glass illustrations are decorative placeholders; uploaded photos replace them.
 - `worker/index.js`: Cloudflare Worker HTTP API, authorization, validation, media serving, and MusicKit token endpoint.
-- `worker/catalog.js`: book metadata and publisher-confirmed titles.
+- `worker/catalog.js`: book metadata and sourced catalogue title/page metadata.
 - `drizzle/`: ordered, schema-only D1 migrations.
 - `scripts/build.mjs`: embeds browser assets in a standalone Worker and packages migrations. No bundler needed.
 - `scripts/local-storage.mjs`: Node SQLite and file adapters used only by local development and tests.
@@ -89,6 +89,6 @@ Mutation endpoints require a same-origin request. SQL queries use bound paramete
 
 Integration tests cover account isolation, unauthenticated access, cross-origin writes, idempotent logging, photo attachment without double counting, private media, invalid uploads and dates, recipe confirmation, safe song links, ingredient/favorite persistence, deletion, failed-write cleanup, and ES256 token verification.
 
-All 21 backend tests pass. Browser QA and live Vercel/Neon connectivity were unavailable in the build environment. Real YouTube playback and Apple Music authorization need a browser test after configuration.
+All 23 backend tests pass. Browser QA and live Vercel/Neon connectivity were unavailable in the build environment. Real YouTube playback and Apple Music authorization need a browser test after configuration.
 
 This is an unofficial personal companion, unaffiliated with Taylor Swift or the publisher. Recipes remain attributed to the book.

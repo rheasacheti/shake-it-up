@@ -78,7 +78,7 @@ function validateRecipe(data, existing) {
   const id = validId(data.id);
   const name = textField(data.name, 150, 'the cocktail name', true);
   const printed = CATALOG.find(r => r.id === id);
-  if (printed && name !== printed.name) fail(400, 'Keep the title as it appears in the book.');
+  if (printed && !printed.titleNeedsReview && name !== printed.name) fail(400, 'Keep the title as it appears in the book.');
   const page = Number(data.page);
   if (!Number.isInteger(page) || page < 1 || page > 176) fail(400, 'Enter a book page from 1 to 176.');
   if (!Array.isArray(data.ingredients) || data.ingredients.length > 40) fail(400, 'Check the ingredients.');
@@ -96,12 +96,26 @@ function validateRecipe(data, existing) {
     glass: textField(data.glass || '', 100, 'the glass'),
     song: { title, url, youtubeUrl: videoUrl, album: textField(song.album || '', 200, 'the album or recording') },
     confirmed: true, index: existing?.index ?? CATALOG.length,
-    titleSource: printed ? BOOK.source : 'Your copy of Shake It Up'
+    titleNeedsReview: false,
+    titleSource: printed && !printed.titleNeedsReview ? printed.titleSource : 'Your copy of Shake It Up'
   };
 }
 async function recipeFor(env, user, id) {
   const stored = await env.DB.prepare('SELECT data FROM recipes WHERE user_id = ? AND id = ?').bind(user, id).first();
   return stored ? JSON.parse(stored.data) : CATALOG.find(r => r.id === id);
+}
+function mergeCatalog(overrides, referenced) {
+  const used = new Set();
+  const key = name => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const recipes = CATALOG.map(printed => {
+    const stored = overrides.find(r => r.id === printed.id) || (!referenced.has(printed.id) && overrides.find(r => !used.has(r.id) && !CATALOG.some(c => c.id === r.id) && key(r.name) === key(printed.name)));
+    if (!stored) return printed;
+    used.add(stored.id);
+    // Keep the user's existing ID and details: their journal and photos reference it.
+    return {...printed, ...stored, titleNeedsReview: stored.confirmed ? false : !!printed.titleNeedsReview};
+  });
+  recipes.push(...overrides.filter(r => !used.has(r.id)));
+  return recipes;
 }
 function dateField(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) fail(400, 'Choose a valid date.');
@@ -164,8 +178,8 @@ async function api(request, env, url) {
       env.DB.prepare('SELECT id, name, quantity FROM pantry WHERE user_id = ? ORDER BY name').bind(user)
     ]);
     const overrides = result[0].results.map(row => JSON.parse(row.data));
-    const recipes = CATALOG.map(r => overrides.find(o => o.id === r.id) || r);
-    recipes.push(...overrides.filter(o => !CATALOG.some(r => r.id === o.id)));
+    const referenced = new Set([...result[1].results.map(r => r.recipe_id), ...result[3].results.map(r => r.recipe_id)]);
+    const recipes = mergeCatalog(overrides, referenced);
     return json({ book: BOOK, recipes, entries: result[1].results.map(row => ({ id:row.id, recipeId:row.recipe_id, date:row.made_on, note:row.note, rating:row.rating, createdAt:row.created_at })), photos:result[2].results.map(photoRecord), favorites:result[3].results.map(r=>r.recipe_id), pantry:result[4].results });
   }
   if (path === '/api/recipes' && request.method === 'POST') {

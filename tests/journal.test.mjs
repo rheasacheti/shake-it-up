@@ -25,9 +25,13 @@ test('API requires an authenticated visitor and rejects cross-origin changes',as
   assert.equal((await request('/api/state',{},null)).status,401);
   assert.equal((await request('/api/entries',{method:'POST',headers:{origin:'https://elsewhere.test'},body:entry()})).status,403);
 });
-test('publisher titles never invent recipes or song pairings',async t=>{
+test('full book catalogue preserves source pages without inventing recipes or song pairings',async t=>{
   const {request}=setup(t);const state=await(await request('/api/state')).json();
-  assert.equal(state.recipes.length,10);assert.equal(state.book.total,65);
+  assert.equal(state.recipes.length,65);assert.equal(state.book.total,65);
+  assert.equal(new Set(state.recipes.map(r=>r.id)).size,65);
+  assert.equal(state.recipes.find(r=>r.id==='fiftini').page,42);
+  assert.equal(state.recipes.filter(r=>r.titleNeedsReview).length,1);
+  assert.equal(state.recipes.find(r=>r.titleNeedsReview).page,120);
   for(const recipe of state.recipes){assert.deepEqual(recipe.ingredients,[]);assert.equal(recipe.song.title,'');assert.equal(recipe.confirmed,false);}
 });
 test('logging is durable, idempotent and isolated by user',async t=>{
@@ -77,6 +81,27 @@ test('favorites and pantry persist without crossing accounts',async t=>{
   const mine=await(await request('/api/state')).json();assert.deepEqual(mine.favorites,['fiftini']);assert.equal(mine.pantry.length,1);
   const theirs=await(await request('/api/state',{},'someone-else')).json();assert.deepEqual(theirs.favorites,[]);assert.deepEqual(theirs.pantry,[]);
 });
+test('catalogue expansion preserves an already-added cocktail and its journal references',async t=>{
+  const {post,request,entry}=setup(t);
+  const id='book-already-added';
+  assert.equal((await post('/api/recipes',{id,name:'Tim McStraw',page:32,ingredients:[{name:'Previously saved ingredient',amount:'Saved amount'}],confirmed:true})).status,200);
+  const form=entry('existing-memory');form.set('recipeId',id);
+  await request('/api/entries',{method:'POST',body:form});await post('/api/favorites',{recipeId:id,value:true});
+  const state=await(await request('/api/state')).json();
+  assert.equal(state.recipes.length,65);
+  assert.equal(state.recipes.filter(r=>r.name==='Tim McStraw').length,1);
+  assert.equal(state.recipes.find(r=>r.id===id).ingredients[0].amount,'Saved amount');
+  assert.equal(state.entries[0].recipeId,id);assert.deepEqual(state.favorites,[id]);
+});
+test('catalogue matching never hides an ID already used by a journal entry',async t=>{
+  const {post,request,entry}=setup(t);
+  const form=entry('canonical-memory');form.set('recipeId','tim-mcstraw');await request('/api/entries',{method:'POST',body:form});
+  await post('/api/recipes',{id:'book-second-version',name:'Tim McStraw',page:32,ingredients:[],confirmed:true});
+  const state=await(await request('/api/state')).json();
+  assert.ok(state.recipes.some(r=>r.id==='tim-mcstraw'));
+  assert.ok(state.recipes.some(r=>r.id==='book-second-version'));
+  assert.equal(state.entries[0].recipeId,'tim-mcstraw');
+});
 test('YouTube pairings accept specific video links without MusicKit configuration',async t=>{
   const {post,request}=setup(t);
   const recipe={id:'fiftini',name:'Fiftini',page:24,ingredients:[],confirmed:true,song:{title:'A song confirmed from the book',youtubeUrl:'https://youtu.be/M7lc1UVf-VE?si=share'}};
@@ -100,7 +125,7 @@ test('deleting a memory removes its photos, never its recipe or someone else’s
   const {request,entry,objects}=setup(t);await request('/api/entries',{method:'POST',body:entry('delete-me',true)});
   await request('/api/entries/delete-me',{method:'DELETE'},'someone-else');assert.equal(objects.size,1);
   await request('/api/entries/delete-me',{method:'DELETE'});assert.equal(objects.size,0);
-  const state=await(await request('/api/state')).json();assert.equal(state.entries.length,0);assert.equal(state.photos.length,0);assert.equal(state.recipes.length,10);
+  const state=await(await request('/api/state')).json();assert.equal(state.entries.length,0);assert.equal(state.photos.length,0);assert.equal(state.recipes.length,65);
 });
 test('a failed transaction cleans up uploaded photos and does not leave a partial pour',async t=>{
   const {request,entry,env,objects}=setup(t);

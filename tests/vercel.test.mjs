@@ -25,7 +25,7 @@ test('Vercel login sets secure cookie and exposes private journal only after aut
   const s=setup(t);const login=await s.login();assert.equal(login.status,303);
   const cookie=login.headers.get('set-cookie');for(const flag of ['__Host-shake-session=','HttpOnly','Secure','SameSite=Strict'])assert.ok(cookie.includes(flag));
   const response=await s.request('/api/state',{headers:{cookie:s.cookie(login)}});assert.equal(response.status,200);
-  const state=await response.json();assert.equal(state.recipes.length,10);assert.equal(state.signOut,'/api/auth/logout');
+  const state=await response.json();assert.equal(state.recipes.length,65);assert.equal(state.signOut,'/api/auth/logout');
 });
 test('a 12-character journal passphrase can log in while shorter configuration stays locked',async t=>{
   const accepted=setup(t,{env:{JOURNAL_PASSWORD:'test-pass123'}});
