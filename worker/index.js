@@ -2,9 +2,9 @@ import { BOOK, CATALOG } from './catalog.js';
 
 // Build embeds public files here. Source stays dependency-free and reviewable.
 const ASSETS = {};
-const MAX_UPLOAD = 8 * 1024 * 1024;
+const MAX_UPLOAD = 4 * 1024 * 1024;
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
-const SECURITY = {
+export const SECURITY = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
@@ -53,7 +53,7 @@ async function readJson(request) {
   try { return JSON.parse(new TextDecoder().decode(body)); } catch { fail(400, 'The request could not be read.'); }
 }
 async function boundedBody(request, max) {
-  if (Number(request.headers.get('content-length')) > max) fail(413, 'This file is too large. Choose a photo under 8 MB.');
+  if (Number(request.headers.get('content-length')) > max) fail(413, 'This file is too large. Choose a photo under 4 MB.');
   if (!request.body) fail(400, 'The request is empty.');
   const reader = request.body.getReader();
   const chunks = []; let size = 0;
@@ -61,7 +61,7 @@ async function boundedBody(request, max) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.length;
-    if (size > max) { await reader.cancel(); fail(413, 'This file is too large. Choose a photo under 8 MB.'); }
+    if (size > max) { await reader.cancel(); fail(413, 'This file is too large. Choose a photo under 4 MB.'); }
     chunks.push(value);
   }
   const out = new Uint8Array(size); let offset = 0;
@@ -111,7 +111,7 @@ function dateField(value) {
 }
 async function photoPayload(file) {
   if (!(file instanceof Blob) || !file.size) return null;
-  if (file.size > MAX_UPLOAD) fail(413, 'Choose a photo under 8 MB.');
+  if (file.size > MAX_UPLOAD) fail(413, 'Choose a photo under 4 MB.');
   const bytes = new Uint8Array(await file.arrayBuffer());
   let type = '';
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) type = 'image/jpeg';
@@ -179,7 +179,7 @@ async function api(request, env, url) {
     const data = await readJson(request); const id = validId(data.recipeId);
     if (!await recipeFor(env,user,id)) fail(404,'Cocktail not found.');
     if (typeof data.value !== 'boolean') fail(400,'Choose a favorite state.');
-    if (data.value) await env.DB.prepare('INSERT OR IGNORE INTO favorites (user_id, recipe_id) VALUES (?, ?)').bind(user,id).run();
+    if (data.value) await env.DB.prepare('INSERT INTO favorites (user_id, recipe_id) VALUES (?, ?) ON CONFLICT(user_id, recipe_id) DO NOTHING').bind(user,id).run();
     else await env.DB.prepare('DELETE FROM favorites WHERE user_id = ? AND recipe_id = ?').bind(user,id).run();
     return json({ ok:true });
   }
@@ -196,8 +196,8 @@ async function api(request, env, url) {
     const photo = await photoPayload(form.get('photo'));
     const now = new Date().toISOString(); const key = photo ? await photoKey(user,id) : null;
     if (photo) await env.BUCKET.put(key, photo.bytes, {httpMetadata:{contentType:photo.type}});
-    const statements = [env.DB.prepare('INSERT OR IGNORE INTO entries (user_id,id,recipe_id,made_on,note,rating,created_at) VALUES (?,?,?,?,?,?,?)').bind(user,id,recipeId,date,note,rating,now)];
-    if (photo) statements.push(env.DB.prepare('INSERT OR IGNORE INTO photos (user_id,id,entry_id,object_key,content_type,created_at) VALUES (?,?,?,?,?,?)').bind(user,id,id,key,photo.type,now));
+    const statements = [env.DB.prepare('INSERT INTO entries (user_id,id,recipe_id,made_on,note,rating,created_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,id) DO NOTHING').bind(user,id,recipeId,date,note,rating,now)];
+    if (photo) statements.push(env.DB.prepare('INSERT INTO photos (user_id,id,entry_id,object_key,content_type,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(user_id,id) DO NOTHING').bind(user,id,id,key,photo.type,now));
     try { await env.DB.batch(statements); } catch(error) { if (key) await env.BUCKET.delete(key); throw error; }
     return json({id, created:true},201);
   }

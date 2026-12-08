@@ -6,7 +6,7 @@ Browse the collection, log every time you make a cocktail, add ratings and notes
 
 ## Run locally
 
-Use Node.js **24 or later**. There are no third-party dependencies to install.
+Use Node.js **24**. The local journal runs on built-in Node APIs; the Vercel deployment uses the official Neon serverless driver.
 
 ```sh
 npm run dev
@@ -19,6 +19,24 @@ npm test
 npm run build
 npm run validate
 ```
+
+## Deploy on Vercel
+
+1. In [Vercel New Project](https://vercel.com/new), import `rheasacheti/shake-it-up`. Connecting your GitHub account is separate from importing this particular repository.
+2. Keep the settings supplied by `vercel.json`: Framework **Other**, Build Command `npm run build:vercel`, Output Directory `public`, and Node.js **24.x**.
+3. Add the environment variable `JOURNAL_PASSWORD`: a unique private passphrase of **at least 16 characters**. Set this in Vercel, never in a committed file.
+4. Deploy the project. In the project's **Storage** tab, connect **Neon Postgres**. Use its integration to set `DATABASE_URL` (the app also accepts `POSTGRES_URL`).
+5. **Redeploy** after connecting the database. The build applies the checked-in migrations, then the journal is ready. Open the deployment and unlock it with your passphrase.
+
+No Apple developer configuration is needed for YouTube. Each recipe still needs its exact song title and a specific YouTube video link from your chosen recording.
+
+The Vercel version stores journal records and photos in Postgres, so they survive deployments and work across your devices. Photos are capped at **4 MB** to fit Vercel Function payload limits. This is intended for a personal journal; large photo collections would benefit from a separate object store.
+
+Vercel uses an HTTP-only, Secure, SameSite session cookie; the journal has one owner passphrase. Login attempts are rate limited in the database. External requests cannot assert the trusted identity header. Optional `SESSION_SECRET` provides an independent cookie signing secret.
+
+The Vercel API lives in `api/index.js` and `server/`. Its authentication and routing tests run locally with real SQLite and the same storage interface; live Neon connectivity and a Vercel deployment still require your account setup.
+
+If storage or the passphrase is missing, the site gives setup instructions and never silently writes temporary data. After this initial project import, pushes to `main` trigger Vercel deployments.
 
 ## Faithful to the book
 
@@ -53,7 +71,7 @@ After a successful journal or photo save, the app attempts to play the paired so
 
 Live playback still needs verification with a configured Apple developer account and an authorized subscriber.
 
-## Hosted architecture
+## Shared API and optional Worker hosting
 
 - `public/`: responsive, accessible browser UI. Glass illustrations are decorative placeholders; uploaded photos replace them.
 - `worker/index.js`: Cloudflare Worker HTTP API, authorization, validation, media serving, and MusicKit token endpoint.
@@ -63,14 +81,14 @@ Live playback still needs verification with a configured Apple developer account
 - `scripts/local-storage.mjs`: Node SQLite and file adapters used only by local development and tests.
 - `tests/journal.test.mjs`: integration tests using real SQLite.
 
-The hosted app uses the `DB` D1 binding and `BUCKET` R2 binding in `.openai/hosting.json`. The hosting platform provisions these and applies the migrations during deployment. Hosted access starts owner-private. The platform supplies the authenticated visitor ID; every record and photo query is scoped to it. A deployment on a different platform must provide equivalent trusted authentication and strip spoofed identity headers before this Worker.
+The optional Worker hosting configuration uses the `DB` D1 binding and `BUCKET` R2 binding in `.openai/hosting.json`. The hosting platform provisions these and applies the migrations during deployment. This Worker hosting option starts owner-private and receives a platform-authenticated visitor ID. The Vercel adapter instead verifies the signed journal session and sets a fixed owner identity itself. Every record and photo query is scoped to the resulting owner.
 
-Mutation endpoints require a same-origin request. SQL queries use bound parameters. Uploads are bounded to 8 MB and checked for JPEG, PNG, or WebP signatures. Every pour and photo uses a stable operation ID for retries. Notes and book details are escaped in the browser. Photo deletion is scoped to the signed-in owner. Journal/photo data and Apple account tokens are never written to this repository.
+Mutation endpoints require a same-origin request. SQL queries use bound parameters. Uploads are bounded to 4 MB and checked for JPEG, PNG, or WebP signatures. Every pour and photo uses a stable operation ID for retries. Notes and book details are escaped in the browser. Photo deletion is scoped to the signed-in owner. Journal/photo data and Apple account tokens are never written to this repository.
 
 ## Validation
 
 Integration tests cover account isolation, unauthenticated access, cross-origin writes, idempotent logging, photo attachment without double counting, private media, invalid uploads and dates, recipe confirmation, safe song links, ingredient/favorite persistence, deletion, failed-write cleanup, and ES256 token verification.
 
-Browser QA was unavailable in the build environment. Real Apple Music authorization and playback need an account-backed test after configuration.
+All 20 backend tests pass. Browser QA and live Vercel/Neon connectivity were unavailable in the build environment. Real YouTube playback and Apple Music authorization need a browser test after configuration.
 
 This is an unofficial personal companion, unaffiliated with Taylor Swift or the publisher. Recipes remain attributed to the book.
