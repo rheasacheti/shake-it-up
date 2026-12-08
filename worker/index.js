@@ -86,13 +86,35 @@ function ingredientKey(recipe) {
   if(!recipe.ingredients?.length||recipe.ingredients.some(i=>!i.name?.trim()||!i.amount?.trim()))return '';
   return JSON.stringify(recipe.ingredients.map(i=>[nameKey(i.name),amountKey(i.amount)]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
 }
+// Normalize the manually entered Dear John recipe when its saved card is read.
+// This changes presentation only; the stored recipe and quantities remain intact.
+function formatJohnIngredients(ingredients, defaults) {
+  return ingredients.map(ingredient=>{
+    let printed=defaults.find(i=>nameKey(i.name)===nameKey(ingredient.name));
+    let amount=String(ingredient.amount||'').trim();
+    if(!printed&&!amount){
+      printed=defaults.find(i=>nameKey(ingredient.name)===nameKey(i.name+i.amount)||nameKey(ingredient.name)===nameKey(i.name+i.amount.replace(/^1 dash$/,'dash')));
+      if(printed)amount=printed.amount;
+    }
+    amount=amount.replace(/^(\d+(?:\.\d+)?|\d+\/\d+|[¼½¾⅛⅓⅔])\s*(oz|tsp|tbsp)\.?$/i,(_,value,unit)=>value+' '+unit.toLowerCase()+'.');
+    if(nameKey(ingredient.name)==='angosturabittersoptional'&&/^(?:a\s+)?dash\.?$/i.test(amount))amount='1 dash';
+    if(nameKey(ingredient.name)==='sodawater'&&!amount)amount='To top up';
+    return {...ingredient,name:printed?.name||ingredient.name,amount};
+  });
+}
 function hydrated(recipe,printed=null) {
   const base=printed||CATALOG.find(r=>r.id===recipe.id||r.id===recipe.catalogId)||(recipe.collection!=='others'&&CATALOG.find(r=>nameKey(r.name)===nameKey(recipe.name)));
   // Notes and aliases may have saved a copy of an older default recording/link.
   const oldRevengeVideo=['EH70M5OeS4o','ziRR-doZAtg'].some(id=>recipe.song?.youtubeUrl==='https://www.youtube.com/watch?v='+id);
   const previousRevengeDefault=base?.id==='bitter-than-revenge'&&oldRevengeVideo&&(!recipe.song.url||recipe.song.url===base.song.url)&&['betterthanrevenge','betterthanrevengetaylorsversion'].includes(nameKey(recipe.song.title));
   const song=previousRevengeDefault?base.song:recipe.song?.title?recipe.song:(base?.song||{title:'',album:'',url:'',youtubeUrl:''});
-  return {...(base||{}),...recipe,collection:base?'book':'others',catalogId:base?.id||null,aliases:Array.isArray(recipe.aliases)?recipe.aliases:[],notes:recipe.notes||'',ingredients:recipe.ingredients?.length?recipe.ingredients:(base?.ingredients||[]),method:recipe.method||base?.method||'',glass:recipe.glass||base?.glass||'',song};
+  let ingredients=recipe.ingredients?.length?recipe.ingredients:(base?.ingredients||[]);
+  let method=recipe.method||base?.method||'';
+  if(base?.id==='dear-john-collins'){
+    ingredients=formatJohnIngredients(ingredients,base.ingredients);
+    method=method.replace(/\r\n?/g,'\n').split('\n').map(line=>line.trim()).filter(Boolean).join('\n').replace(/\bice filled highball glass\b/gi,'ice-filled highball glass');
+  }
+  return {...(base||{}),...recipe,collection:base?'book':'others',catalogId:base?.id||null,aliases:Array.isArray(recipe.aliases)?recipe.aliases:[],notes:recipe.notes||'',ingredients,method,glass:recipe.glass||base?.glass||'',song};
 }
 function validateRecipe(data, existing) {
   if (!data || typeof data !== 'object') fail(400, 'Check the cocktail details.');

@@ -612,6 +612,35 @@ const RECIPE_DETAILS = {
       "type": "user-supplied-photo",
       "filename": "IMG_8731.webp"
     }
+  },
+  "dear-john-collins": {
+    "ingredients": [
+      {
+        "name": "Gin",
+        "amount": "2 oz."
+      },
+      {
+        "name": "Fresh lemon juice",
+        "amount": "1 oz."
+      },
+      {
+        "name": "Superfine (caster) sugar",
+        "amount": "1 tsp."
+      },
+      {
+        "name": "Angostura bitters (optional)",
+        "amount": "1 dash"
+      },
+      {
+        "name": "Soda water",
+        "amount": "To top up"
+      }
+    ],
+    "method": "Place the first four ingredients in an ice-filled highball glass, then stir to mix.\nFill up with soda water.\nStir gently to serve.",
+    "glass": "Highball glass",
+    "recipeSource": {
+      "type": "user-provided-text"
+    }
   }
 };
 
