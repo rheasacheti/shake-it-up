@@ -73,49 +73,115 @@ async function multipart(request) {
   try { return await new Response(bytes, { headers: { 'content-type': request.headers.get('content-type') || '' } }).formData(); }
   catch { fail(400, 'The photo could not be read.'); }
 }
+function nameKey(value) { return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,''); }
+function amountKey(value) {
+  const fractions={'¼':'1/4','½':'1/2','¾':'3/4','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'};
+  let out=String(value||'').trim().toLowerCase().replace(/(\d)\s*([¼½¾⅛⅜⅝⅞])/g,'$1 $2').replace(/[¼½¾⅛⅜⅝⅞]/g,c=>fractions[c]);
+  out=out.replace(/(\d+)\s+(\d+)\/(\d+)/g,(_,whole,num,den)=>Number(den)?String(Number(whole)+Number(num)/Number(den)):_).replace(/(\d+)\/(\d+)/g,(_,num,den)=>Number(den)?String(Number(num)/Number(den)):_);
+  out=out.replace(/\bmillilit(?:er|re)s?\b/g,'ml').replace(/\bcentilit(?:er|re)s?\b/g,'cl').replace(/\b(?:fluid\s*)?ounces?\b/g,'oz').replace(/\bfl\.?\s*oz\b/g,'oz').replace(/\bteaspoons?\b/g,'tsp').replace(/\btablespoons?\b/g,'tbsp').replace(/\s+/g,'');
+  const metric=out.match(/^(\d*\.?\d+)(ml|cl|l)$/);if(metric)return (Number(metric[1])*({ml:1,cl:10,l:1000}[metric[2]]))+':ml';
+  return out;
+}
+function ingredientKey(recipe) {
+  if(!recipe.ingredients?.length||recipe.ingredients.some(i=>!i.name?.trim()||!i.amount?.trim()))return '';
+  return JSON.stringify(recipe.ingredients.map(i=>[nameKey(i.name),amountKey(i.amount)]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
+}
+function hydrated(recipe,printed=null) {
+  const base=printed||CATALOG.find(r=>r.id===recipe.id||r.id===recipe.catalogId)||(recipe.collection!=='others'&&CATALOG.find(r=>nameKey(r.name)===nameKey(recipe.name)));
+  return {...(base||{}),...recipe,collection:base?'book':'others',catalogId:base?.id||null,aliases:Array.isArray(recipe.aliases)?recipe.aliases:[],notes:recipe.notes||'',song:recipe.song?.title?recipe.song:(base?.song||{title:'',album:'',url:'',youtubeUrl:''})};
+}
 function validateRecipe(data, existing) {
-  if (!data || typeof data !== 'object' || data.confirmed !== true) fail(400, 'Confirm the details against your book first.');
-  const id = validId(data.id);
-  const name = textField(data.name, 150, 'the cocktail name', true);
-  const printed = CATALOG.find(r => r.id === id);
-  if (printed && !printed.titleNeedsReview && name !== printed.name) fail(400, 'Keep the title as it appears in the book.');
-  const page = Number(data.page);
-  if (!Number.isInteger(page) || page < 1 || page > 176) fail(400, 'Enter a book page from 1 to 176.');
-  if (!Array.isArray(data.ingredients) || data.ingredients.length > 40) fail(400, 'Check the ingredients.');
-  const ingredients = data.ingredients.map(i => ({
-    name: textField(i.name, 120, 'an ingredient name', true),
-    amount: textField(i.amount, 120, 'an ingredient amount')
-  }));
-  const song = data.song || {};
-  const title = textField(song.title || '', 200, 'the song title');
-  const url = appleUrl(textField(song.url || '', 600, 'the song link'));
-  const videoUrl = youtubeUrl(textField(song.youtubeUrl || '', 600, 'the YouTube link'));
-  if ((url || videoUrl) && !title) fail(400, 'Add the song title shown in your book.');
-  return {
-    id, name, page, ingredients, method: textField(data.method || '', 8000, 'the method'),
-    glass: textField(data.glass || '', 100, 'the glass'),
-    song: { title, url, youtubeUrl: videoUrl, album: textField(song.album || '', 200, 'the album or recording') },
-    confirmed: true, index: existing?.index ?? CATALOG.length,
-    titleNeedsReview: false,
-    titleSource: printed && !printed.titleNeedsReview ? printed.titleSource : 'Your copy of Shake It Up'
-  };
+  if (!data || typeof data !== 'object') fail(400, 'Check the cocktail details.');
+  const id = validId(data.id),name = textField(data.name,150,'the cocktail name',true);
+  const printed=CATALOG.find(r=>r.id===id||r.id===existing?.catalogId);
+  const book=!!printed||existing?.collection==='book';
+  let page='';
+  if(book)page=existing?.page||printed?.page||'';
+  if(!Array.isArray(data.ingredients)||data.ingredients.length>40)fail(400,'Check the ingredients.');
+  const ingredients=data.ingredients.map(i=>({name:textField(i.name,120,'an ingredient name',true),amount:textField(i.amount,120,'an ingredient amount')}));
+  const song=data.song||{},title=textField(song.title||'',200,'the song title');
+  const url=appleUrl(textField(song.url||'',600,'the song link')),videoUrl=youtubeUrl(textField(song.youtubeUrl||'',600,'the YouTube link'));
+  if((url||videoUrl)&&!title)fail(400,'Add the song title for this pairing.');
+  return {id,name,page,collection:book?'book':'others',catalogId:printed?.id||existing?.catalogId||null,ingredients,method:textField(data.method||'',8000,'the method'),glass:textField(data.glass||'',100,'the glass'),notes:textField(data.notes||'',12000,'your notes'),aliases:existing?.aliases||[],song:{title,url,youtubeUrl:videoUrl,artist:textField(song.artist||'',150,'the artist'),album:textField(song.album||'',200,'the album or recording')},confirmed:existing?.confirmed||false,index:existing?.index??CATALOG.length,titleNeedsReview:false,titleSource:book?(printed&&!printed.titleNeedsReview?printed.titleSource:'Your copy of Shake It Up'):'Your collection'};
 }
-async function recipeFor(env, user, id) {
-  const stored = await env.DB.prepare('SELECT data FROM recipes WHERE user_id = ? AND id = ?').bind(user, id).first();
-  return stored ? JSON.parse(stored.data) : CATALOG.find(r => r.id === id);
+async function recipeFor(env,user,id) {
+  const row=await env.DB.prepare('SELECT data FROM recipes WHERE user_id = ? AND id = ?').bind(user,id).first();
+  return row?hydrated(JSON.parse(row.data)):CATALOG.find(r=>r.id===id);
 }
-function mergeCatalog(overrides, referenced) {
-  const used = new Set();
-  const key = name => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
-  const recipes = CATALOG.map(printed => {
-    const stored = overrides.find(r => r.id === printed.id) || (!referenced.has(printed.id) && overrides.find(r => !used.has(r.id) && !CATALOG.some(c => c.id === r.id) && key(r.name) === key(printed.name)));
-    if (!stored) return printed;
+function mergeCatalog(overrides,referenced) {
+  const used=new Set();
+  const recipes=CATALOG.map(printed=>{
+    const stored=overrides.find(r=>r.id===printed.id)||(!referenced.has(printed.id)&&overrides.find(r=>r.collection!=='others'&&!used.has(r.id)&&!CATALOG.some(c=>c.id===r.id)&&nameKey(r.name)===nameKey(printed.name)));
+    if(!stored)return printed;
     used.add(stored.id);
-    // Keep the user's existing ID and details: their journal and photos reference it.
-    return {...printed, ...stored, titleNeedsReview: stored.confirmed ? false : !!printed.titleNeedsReview};
+    return {...hydrated(stored,printed),titleNeedsReview:stored.confirmed?false:!!printed.titleNeedsReview};
   });
-  recipes.push(...overrides.filter(r => !used.has(r.id)));
+  recipes.push(...overrides.filter(r=>!used.has(r.id)).map(r=>hydrated(r)));
   return recipes;
+}
+async function userRecipes(env,user) {
+  const results=await env.DB.batch([
+    env.DB.prepare('SELECT data FROM recipes WHERE user_id = ?').bind(user),
+    env.DB.prepare('SELECT recipe_id FROM entries WHERE user_id = ?').bind(user),
+    env.DB.prepare('SELECT recipe_id FROM favorites WHERE user_id = ?').bind(user)
+  ]);
+  return mergeCatalog(results[0].results.map(r=>JSON.parse(r.data)),new Set([...results[1].results,...results[2].results].map(r=>r.recipe_id)));
+}
+function addNote(notes,value) {
+  if(!value||notes.includes(value))return notes;
+  const next=[notes,value].filter(Boolean).join('\n\n');
+  if(next.length>24000)fail(400,'This cocktail has too many notes. Shorten them before adding more.');
+  return next;
+}
+async function saveOverride(env,user,recipe) {
+  for(let retry=0;retry<5;retry++){
+    const row=await env.DB.prepare('SELECT data FROM recipes WHERE user_id = ? AND id = ?').bind(user,recipe.id).first();
+    const latest=row?hydrated(JSON.parse(row.data)):await recipeFor(env,user,recipe.id);
+    const aliases=latest?.aliases||recipe.aliases||[];
+    let notes=recipe.notes||'';for(const alias of aliases)notes=addNote(notes,'Also called “'+alias+'”.');
+    const saved={...recipe,aliases,notes},encoded=JSON.stringify(saved);
+    const updated=row
+      ? await env.DB.prepare('UPDATE recipes SET data = ? WHERE user_id = ? AND id = ? AND data = ? RETURNING data').bind(encoded,user,recipe.id,row.data).first()
+      : await env.DB.prepare('INSERT INTO recipes (user_id,id,data) VALUES (?,?,?) ON CONFLICT(user_id,id) DO NOTHING RETURNING data').bind(user,recipe.id,encoded).first();
+    if(updated)return saved;
+  }
+  fail(409,'This cocktail changed while saving. Please try again.');
+}
+async function addAlternateName(env,user,targetId,incoming) {
+  for(let retry=0;retry<5;retry++){
+    const row=await env.DB.prepare('SELECT data FROM recipes WHERE user_id = ? AND id = ?').bind(user,targetId).first();
+    const target=row?hydrated(JSON.parse(row.data)):CATALOG.find(r=>r.id===targetId);
+    if(!target)fail(404,'The existing cocktail could not be found.');
+    const aliases=[...(target.aliases||[])];let notes=target.notes||'';
+    const differentName=nameKey(target.name)!==nameKey(incoming.name);
+    if(differentName&&!aliases.some(a=>nameKey(a)===nameKey(incoming.name))){if(aliases.length>=80)fail(400,'This cocktail has too many alternate names.');aliases.push(incoming.name);notes=addNote(notes,'Also called “'+incoming.name+'”.');}
+    if(incoming.notes)notes=addNote(notes,differentName?'Notes for “'+incoming.name+'”: '+incoming.notes:incoming.notes);
+    if(incoming.ingredients.length&&ingredientKey(incoming)!==ingredientKey(target)){
+      notes=addNote(notes,'Recipe supplied as “'+incoming.name+'”:\n'+incoming.ingredients.map(i=>[i.amount,i.name].filter(Boolean).join(' ')).join('\n')+(incoming.method?'\n'+incoming.method:''));
+    }else if(incoming.method&&nameKey(incoming.method)!==nameKey(target.method))notes=addNote(notes,'Preparation supplied as “'+incoming.name+'”:\n'+incoming.method);
+    const recipe={...target,aliases,notes},encoded=JSON.stringify(recipe);
+    const updated=row
+      ? await env.DB.prepare('UPDATE recipes SET data = ? WHERE user_id = ? AND id = ? AND data = ? RETURNING data').bind(encoded,user,targetId,row.data).first()
+      : await env.DB.prepare('INSERT INTO recipes (user_id,id,data) VALUES (?,?,?) ON CONFLICT(user_id,id) DO NOTHING RETURNING data').bind(user,targetId,encoded).first();
+    if(updated)return recipe;
+  }
+  fail(409,'This cocktail changed while saving. Please try again.');
+}
+async function saveRecipe(env,user,data) {
+  const existing=await recipeFor(env,user,validId(data.id));
+  if(existing&&!data.sameAsId)return {recipe:await saveOverride(env,user,validateRecipe(data,existing)),merged:false};
+  const candidate=validateRecipe({...data,collection:'others'},null);
+  if(data.sameAsId)return {recipe:await addAlternateName(env,user,validId(data.sameAsId),candidate),merged:true};
+  const recipes=await userRecipes(env,user),key=nameKey(candidate.name),ingredients=ingredientKey(candidate);
+  const duplicate=recipes.find(r=>nameKey(r.name)===key||(r.aliases||[]).some(a=>nameKey(a)===key))||recipes.find(r=>ingredients&&ingredientKey(r)===ingredients&&(!candidate.method||!r.method||nameKey(candidate.method)===nameKey(r.method)));
+  if(duplicate)return {recipe:await addAlternateName(env,user,duplicate.id,candidate),merged:true};
+  const identity=ingredients?'ingredients:'+ingredients+':method:'+nameKey(candidate.method):'name:'+key;
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
+  const suffix=Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
+  const recipe={...candidate,id:'extra-'+suffix,index:CATALOG.length+parseInt(suffix.slice(0,2),16)};
+  const row=await env.DB.prepare('INSERT INTO recipes (user_id,id,data) VALUES (?,?,?) ON CONFLICT(user_id,id) DO NOTHING RETURNING data').bind(user,recipe.id,JSON.stringify(recipe)).first();
+  if(!row)return {recipe:await addAlternateName(env,user,recipe.id,candidate),merged:true};
+  return {recipe,merged:false};
 }
 function dateField(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) fail(400, 'Choose a valid date.');
@@ -184,10 +250,8 @@ async function api(request, env, url) {
   }
   if (path === '/api/recipes' && request.method === 'POST') {
     const data = await readJson(request);
-    const existing = await recipeFor(env, user, validId(data.id));
-    const recipe = validateRecipe(data, existing);
-    await env.DB.prepare('INSERT INTO recipes (user_id, id, data) VALUES (?, ?, ?) ON CONFLICT(user_id, id) DO UPDATE SET data = excluded.data').bind(user, recipe.id, JSON.stringify(recipe)).run();
-    return json({ recipe });
+    const result=await saveRecipe(env,user,data);
+    return json(result);
   }
   if (path === '/api/favorites' && request.method === 'POST') {
     const data = await readJson(request); const id = validId(data.recipeId);

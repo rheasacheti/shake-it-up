@@ -3,7 +3,7 @@ import {connectNeon} from '../server/neon-storage.mjs';
 
 const connectionString=process.env.DATABASE_URL||process.env.POSTGRES_URL;
 if(!connectionString){
-  console.log('Website prepared. Connect Neon Postgres and set JOURNAL_PASSWORD in Vercel, then redeploy to enable the private journal.');
+  console.log('Website prepared. Connect Neon Postgres in Vercel and redeploy to enable saving. No password is required.');
 }else{
   const {DB}=await connectNeon(connectionString);
   await DB.prepare('CREATE TABLE IF NOT EXISTS journal_migrations (name TEXT PRIMARY KEY)').run();

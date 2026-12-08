@@ -9,10 +9,339 @@ export const BOOK = {
   catalogAttribution: 'Book contents metadata supplied by Ingram Syndetics through Better World Books'
 };
 
-// Bibliographic title/page metadata only. Ingredients, methods, and song pairings
-// are unavailable from the listing and must never be inferred from classic recipes.
+// Initial title/page provenance is retained internally. Recipe quantities are not inferred.
+// Soundtracks are editable app suggestions inspired by the cocktail names, not transcriptions.
+// French 89 uses Blank Space as a curated 1989-era suggestion.
 // Preserve the original ten IDs so existing logs, photos, and favorites still work.
 const PUBLISHER_IDS = new Set(["lemon-drop-on-my-guitar", "fiftini", "bitter-than-revenge", "be-gin-again", "new-rum-antics", "king-of-my-bar-cart", "me-jito", "the-last-great-american-daiquiri", "fizz-the-damn-season", "lavender-hazy"]);
+const SOUNDTRACKS = {
+  "tim-mcstraw": [
+    "Tim McGraw",
+    "Taylor Swift",
+    "GkD20ajVxnY"
+  ],
+  "lemon-drop-on-my-guitar": [
+    "Teardrops on My Guitar",
+    "Taylor Swift",
+    "xKCek6_dB0M"
+  ],
+  "should-ve-said-prosecco": [
+    "Should've Said No",
+    "Taylor Swift",
+    "dUisZV--Nbs"
+  ],
+  "whisky-sour-song": [
+    "Our Song",
+    "Taylor Swift",
+    "Jb2stN7kH28"
+  ],
+  "paloma-me-when-i-m-with-you": [
+    "I'm Only Me When I'm With You",
+    "Taylor Swift",
+    "AlTfYj7q5gQ"
+  ],
+  "fiftini": [
+    "Fifteen",
+    "Fearless",
+    "Pb-K2tXWK4w"
+  ],
+  "white-russian-horse": [
+    "White Horse",
+    "Fearless",
+    "D1Xr-JFLxik"
+  ],
+  "you-be-long-island-iced-tea-with-me": [
+    "You Belong With Me",
+    "Fearless",
+    "VuNIsY6JdUw"
+  ],
+  "mr-perfectly-wine": [
+    "Mr. Perfectly Fine (Taylor's Version)",
+    "Fearless (Taylor's Version)",
+    "rFjJs6ZjPe8"
+  ],
+  "back-to-decemberry": [
+    "Back to December",
+    "Speak Now",
+    "QUwxKWT6m7U"
+  ],
+  "dear-john-collins": [
+    "Dear John (Taylor's Version)",
+    "Speak Now (Taylor's Version)",
+    "N-FYySSy0rM"
+  ],
+  "bitter-than-revenge": [
+    "Better Than Revenge (Taylor's Version)",
+    "Speak Now (Taylor's Version)",
+    "EH70M5OeS4o"
+  ],
+  "shake-of-grace": [
+    "State of Grace (Taylor's Version)",
+    "Red (Taylor's Version)",
+    "-mrC5tRkxrY"
+  ],
+  "red-raspberry-martini": [
+    "Red",
+    "Red",
+    "Zlot0i3Zykw"
+  ],
+  "i-knew-you-were-double": [
+    "I Knew You Were Trouble",
+    "Red",
+    "vNoKguSdy4Y"
+  ],
+  "we-are-never-ever-getting-back-tequila": [
+    "We Are Never Ever Getting Back Together",
+    "Red",
+    "WA4iX5D9Z64"
+  ],
+  "the-last-thyme": [
+    "The Last Time",
+    "Red",
+    "QuijXg8wm28"
+  ],
+  "holy-grounds": [
+    "Holy Ground (Taylor's Version)",
+    "Red (Taylor's Version)",
+    "S4PuN-IWi2g"
+  ],
+  "starlight-spritz": [
+    "Starlight (Taylor's Version)",
+    "Red (Taylor's Version)",
+    "lPvcwgEuKTg"
+  ],
+  "be-gin-again": [
+    "Begin Again",
+    "Red",
+    "cMPEd8m79Hw"
+  ],
+  "the-moment-i-blue": [
+    "The Moment I Knew (Taylor's Version)",
+    "Red (Taylor's Version)",
+    "LmXn6BU16e0"
+  ],
+  "i-bet-you-drink-about-me": [
+    "I Bet You Think About Me (Taylor's Version)",
+    "Red (Taylor's Version)",
+    "5UMCrq-bBCg"
+  ],
+  "all-too-well-10-mint-julep-version": [
+    "All Too Well (10 Minute Version) (Taylor's Version)",
+    "Red (Taylor's Version)",
+    "sRxrwjOtIag"
+  ],
+  "french-89": [
+    "Blank Space",
+    "1989",
+    "e-ORhEE9VVg"
+  ],
+  "welcome-to-manhattan": [
+    "Welcome to New York (Taylor's Version)",
+    "1989 (Taylor's Version)",
+    "FsGdznlfE2U"
+  ],
+  "old-style": [
+    "Style",
+    "1989",
+    "-CmadmM5cOk"
+  ],
+  "all-you-had-to-do-was-shake": [
+    "All You Had to Do Was Stay (Taylor's Version)",
+    "1989 (Taylor's Version)",
+    "cEUCx9x8G_0"
+  ],
+  "i-whiskey-you-would": [
+    "I Wish You Would (Taylor's Version)",
+    "1989 (Taylor's Version)",
+    "89aQIli8aVU"
+  ],
+  "bad-bloody-mary": [
+    "Bad Blood",
+    "1989",
+    "QcIy9NiNbmo"
+  ],
+  "how-you-get-the-gimlet": [
+    "How You Get the Girl (Taylor's Version)",
+    "1989 (Taylor's Version)",
+    "rnwD7veCoFQ"
+  ],
+  "new-rum-antics": [
+    "New Romantics",
+    "1989",
+    "wyK7YuwUWsU"
+  ],
+  "flamingo-pink-gin": [
+    "“Slut!” (Taylor's Version)",
+    "1989 (Taylor's Version)",
+    "qrxsceexTBw"
+  ],
+  "now-that-we-don-t-tonic": [
+    "Now That We Don't Talk (Taylor's Version)",
+    "1989 (Taylor's Version)",
+    "yF4ulRTCn44"
+  ],
+  "subourbon-legends": [
+    "Suburban Legends (Taylor's Version)",
+    "1989 (Taylor's Version)",
+    "ZGBPKYbzSXs"
+  ],
+  "fizz-it-over-now": [
+    "Is It Over Now? (Taylor's Version)",
+    "1989 (Taylor's Version)",
+    "tNxUxm3-658"
+  ],
+  "sloe-it-goes": [
+    "So It Goes…",
+    "reputation",
+    "iAv1Y1YIwm8"
+  ],
+  "look-what-you-made-me-brew": [
+    "Look What You Made Me Do",
+    "reputation",
+    "3tmd-ClpJxA"
+  ],
+  "getaway-sidecar": [
+    "Getaway Car",
+    "reputation",
+    "FhPLQVlUiNQ"
+  ],
+  "king-of-my-bar-cart": [
+    "King of My Heart",
+    "reputation",
+    "edMdYbbtBys"
+  ],
+  "this-is-why-we-can-t-have-nice-gins": [
+    "This Is Why We Can't Have Nice Things",
+    "reputation",
+    "6Z3QJ4L1Bg0"
+  ],
+  "cruel-slammer": [
+    "Cruel Summer",
+    "Lover",
+    "ic8j13piAhQ"
+  ],
+  "miss-american-fizz-sc-the-heartbreak-prince": [
+    "Miss Americana & The Heartbreak Prince",
+    "Lover",
+    "Kwf7P2GNAVw"
+  ],
+  "death-by-a-thousand-shots": [
+    "Death by a Thousand Cuts",
+    "Lover",
+    "GTEFSuFfgnU"
+  ],
+  "london-gin-boy": [
+    "London Boy",
+    "Lover",
+    "VsKoOH6DVys"
+  ],
+  "you-need-amaret-to-calm-down": [
+    "You Need to Calm Down",
+    "Lover",
+    "Dkk9gvTmCXY"
+  ],
+  "me-jito": [
+    "ME!",
+    "Lover",
+    "FuXNumBwDOM"
+  ],
+  "negroni-the-young": [
+    "Only the Young",
+    "Only the Young",
+    "GJU-S1t2r1M"
+  ],
+  "cardi-rita": [
+    "cardigan",
+    "folklore",
+    "K-a8s8OLBSE"
+  ],
+  "the-last-great-american-daiquiri": [
+    "the last great american dynasty",
+    "folklore",
+    "2s5xdY6MCeI"
+  ],
+  "mirror-highball": [
+    "mirrorball",
+    "folklore",
+    "KaM1bCuG4xo"
+  ],
+  "mai-tai-ricochet": [
+    "my tears ricochet",
+    "folklore",
+    "OWbDJFtHl3w"
+  ],
+  "august-wine-spritz": [
+    "august",
+    "folklore",
+    "nn_0zPAfyo8"
+  ],
+  "betty-ni": [
+    "betty",
+    "folklore",
+    "6TAPqXkZW_I"
+  ],
+  "champagne-julep-problems": [
+    "champagne problems",
+    "evermore",
+    "wMpqCRF7TKg"
+  ],
+  "fizz-the-damn-season": [
+    "’tis the damn season",
+    "evermore",
+    "WuvhOD-mP8M"
+  ],
+  "no-brandy-no-crime": [
+    "no body, no crime",
+    "evermore",
+    "IEPomqor2A8"
+  ],
+  "coney-island-iced-tea": [
+    "coney island",
+    "evermore",
+    "c_p_TBaHvos"
+  ],
+  "long-story-shot": [
+    "long story short",
+    "evermore",
+    "rqQHa2HcGtM"
+  ],
+  "lavender-hazy": [
+    "Lavender Haze",
+    "Midnights",
+    "h8DLofLM7No"
+  ],
+  "sloe-on-the-beach": [
+    "Snow on the Beach",
+    "Midnights",
+    "ycE7bUq3-2k"
+  ],
+  "midnight-champagne": [
+    "Midnight Rain",
+    "Midnights",
+    "Odh9ddPUkEY"
+  ],
+  "vigilante-shot": [
+    "Vigilante Shit",
+    "Midnights",
+    "Uoey4W_3bos"
+  ],
+  "karma-pirinha": [
+    "Karma",
+    "Midnights",
+    "rg18Kf4en2o"
+  ],
+  "sweet-vermouth-nothing": [
+    "Sweet Nothing",
+    "Midnights",
+    "rn0brgg2BpI"
+  ],
+  "the-great-wallbanger": [
+    "The Great War",
+    "Midnights (3am Edition)",
+    "iFX6_9h7th0"
+  ]
+};
+
 export const CATALOG = [
   {
     "id": "tim-mcstraw",
@@ -342,8 +671,8 @@ export const CATALOG = [
     "page": 170
   }
 ].map((entry, index) => ({
-  ...entry, index, ingredients: [], method: '', glass: '',
-  song: { title: '', album: '', url: '', youtubeUrl: '' }, confirmed: false,
+  ...entry, index, collection: 'book', catalogId: entry.id, aliases: [], notes: '', ingredients: [], method: '', glass: '',
+  song: { title: SOUNDTRACKS[entry.id][0], artist: 'Taylor Swift', album: SOUNDTRACKS[entry.id][1], url: '', youtubeUrl: 'https://www.youtube.com/watch?v='+SOUNDTRACKS[entry.id][2], suggested: true }, confirmed: false,
   titleSource: PUBLISHER_IDS.has(entry.id) ? BOOK.source : BOOK.catalogSource,
   pageSource: BOOK.catalogSource
 }));

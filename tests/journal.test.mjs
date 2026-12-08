@@ -25,15 +25,13 @@ test('API requires an authenticated visitor and rejects cross-origin changes',as
   assert.equal((await request('/api/state',{},null)).status,401);
   assert.equal((await request('/api/entries',{method:'POST',headers:{origin:'https://elsewhere.test'},body:entry()})).status,403);
 });
-test('full book catalogue preserves source pages without inventing recipes or song pairings',async t=>{
+test('starting collection has distinct stable IDs and editable soundtrack suggestions without invented quantities',async t=>{
   const {request}=setup(t);const state=await(await request('/api/state')).json();
-  assert.equal(state.recipes.length,65);assert.equal(state.book.total,65);
-  assert.equal(new Set(state.recipes.map(r=>r.id)).size,65);
+  assert.equal(state.recipes.length,65);assert.equal(new Set(state.recipes.map(r=>r.id)).size,65);
   assert.equal(state.recipes.find(r=>r.id==='fiftini').page,42);
-  assert.equal(state.recipes.filter(r=>r.titleNeedsReview).length,1);
-  assert.equal(state.recipes.find(r=>r.titleNeedsReview).page,120);
-  for(const recipe of state.recipes){assert.deepEqual(recipe.ingredients,[]);assert.equal(recipe.song.title,'');assert.equal(recipe.confirmed,false);}
+  for(const recipe of state.recipes){assert.deepEqual(recipe.ingredients,[]);assert.ok(recipe.song.title);assert.match(recipe.song.youtubeUrl,/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/);assert.equal(recipe.song.artist,'Taylor Swift');assert.equal(recipe.song.suggested,true);}
 });
+
 test('logging is durable, idempotent and isolated by user',async t=>{
   const {request,entry}=setup(t);
   assert.equal((await request('/api/entries',{method:'POST',body:entry()})).status,201);
@@ -63,17 +61,15 @@ test('invalid dates and disguised files cannot create entries',async t=>{
   assert.equal((await request('/api/entries',{method:'POST',body:badFile})).status,400);
   assert.equal((await(await request('/api/state')).json()).entries.length,0);assert.equal(objects.size,0);
 });
-test('recipe transcription needs a source page and confirmation, with safe song links',async t=>{
+test('cocktails are editable without source pages or confirmation, with safe song links',async t=>{
   const {request,post}=setup(t);
-  const data={id:'fiftini',name:'Fiftini',page:24,ingredients:[{name:'Printed ingredient',amount:'Printed quantity'}],method:'Printed method',confirmed:true,song:{title:'Book song',url:'https://music.apple.com/us/song/book-song/123'}};
-  assert.equal((await post('/api/recipes',{...data,confirmed:false})).status,400);
-  assert.equal((await post('/api/recipes',{...data,page:0})).status,400);
-  assert.equal((await post('/api/recipes',{...data,name:'Invented alternate title'})).status,400);
-  assert.equal((await post('/api/recipes',{...data,song:{title:'Book song',url:'javascript:alert(1)'}})).status,400);
-  assert.equal((await post('/api/recipes',{...data,song:{title:'Book song',url:'https://music.apple.com.evil.test/song/x'}})).status,400);
+  const data={id:'fiftini',name:'My Fiftini',ingredients:[{name:'Gin',amount:'30 ml'}],method:'Stir',notes:'A personal variation',song:{title:'A soundtrack',artist:'Any artist',url:'https://music.apple.com/us/song/a-song/123'}};
+  for(const url of ['javascript:alert(1)','https://music.apple.com.evil.test/song/x'])assert.equal((await post('/api/recipes',{...data,song:{title:'A soundtrack',url}})).status,400);
   assert.equal((await post('/api/recipes',data)).status,200);
-  assert.equal((await(await request('/api/state')).json()).recipes.find(r=>r.id==='fiftini').ingredients[0].amount,'Printed quantity');
+  const saved=(await(await request('/api/state')).json()).recipes.find(r=>r.id==='fiftini');
+  assert.equal(saved.name,'My Fiftini');assert.equal(saved.notes,data.notes);assert.equal(saved.song.artist,'Any artist');assert.equal(saved.ingredients[0].amount,'30 ml');
 });
+
 test('favorites and pantry persist without crossing accounts',async t=>{
   const {post,request}=setup(t);
   await post('/api/favorites',{recipeId:'fiftini',value:true});await post('/api/favorites',{recipeId:'fiftini',value:true});
@@ -82,9 +78,9 @@ test('favorites and pantry persist without crossing accounts',async t=>{
   const theirs=await(await request('/api/state',{},'someone-else')).json();assert.deepEqual(theirs.favorites,[]);assert.deepEqual(theirs.pantry,[]);
 });
 test('catalogue expansion preserves an already-added cocktail and its journal references',async t=>{
-  const {post,request,entry}=setup(t);
+  const {post,request,entry,env}=setup(t);
   const id='book-already-added';
-  assert.equal((await post('/api/recipes',{id,name:'Tim McStraw',page:32,ingredients:[{name:'Previously saved ingredient',amount:'Saved amount'}],confirmed:true})).status,200);
+  await env.DB.prepare('INSERT INTO recipes (user_id,id,data) VALUES (?,?,?)').bind('rhea',id,JSON.stringify({id,name:'Tim McStraw',page:32,ingredients:[{name:'Previously saved ingredient',amount:'Saved amount'}],confirmed:true})).run();
   const form=entry('existing-memory');form.set('recipeId',id);
   await request('/api/entries',{method:'POST',body:form});await post('/api/favorites',{recipeId:id,value:true});
   const state=await(await request('/api/state')).json();
@@ -94,9 +90,9 @@ test('catalogue expansion preserves an already-added cocktail and its journal re
   assert.equal(state.entries[0].recipeId,id);assert.deepEqual(state.favorites,[id]);
 });
 test('catalogue matching never hides an ID already used by a journal entry',async t=>{
-  const {post,request,entry}=setup(t);
+  const {post,request,entry,env}=setup(t);
   const form=entry('canonical-memory');form.set('recipeId','tim-mcstraw');await request('/api/entries',{method:'POST',body:form});
-  await post('/api/recipes',{id:'book-second-version',name:'Tim McStraw',page:32,ingredients:[],confirmed:true});
+  await env.DB.prepare('INSERT INTO recipes (user_id,id,data) VALUES (?,?,?)').bind('rhea','book-second-version',JSON.stringify({id:'book-second-version',name:'Tim McStraw',page:32,ingredients:[],confirmed:true})).run();
   const state=await(await request('/api/state')).json();
   assert.ok(state.recipes.some(r=>r.id==='tim-mcstraw'));
   assert.ok(state.recipes.some(r=>r.id==='book-second-version'));
@@ -104,7 +100,7 @@ test('catalogue matching never hides an ID already used by a journal entry',asyn
 });
 test('YouTube pairings accept specific video links without MusicKit configuration',async t=>{
   const {post,request}=setup(t);
-  const recipe={id:'fiftini',name:'Fiftini',page:24,ingredients:[],confirmed:true,song:{title:'A song confirmed from the book',youtubeUrl:'https://youtu.be/M7lc1UVf-VE?si=share'}};
+  const recipe={id:'fiftini',name:'Fiftini',page:24,ingredients:[],confirmed:true,song:{title:'A personal soundtrack',youtubeUrl:'https://youtu.be/M7lc1UVf-VE?si=share'}};
   assert.equal((await post('/api/recipes',recipe)).status,200);
   const state=await(await request('/api/state')).json();
   const saved=state.recipes.find(r=>r.id==='fiftini');
@@ -116,7 +112,7 @@ test('YouTube validation rejects unsafe domains, embeds as HTML, and non-video l
   const {post}=setup(t);
   const recipe={id:'fiftini',name:'Fiftini',page:24,ingredients:[],confirmed:true};
   for(const url of ['javascript:alert(1)','https://www.youtube.com.evil.test/watch?v=M7lc1UVf-VE','https://www.youtube.com/playlist?list=123','https://youtu.be/not-an-id','<iframe src="https://youtube.com"></iframe>']){
-    assert.equal((await post('/api/recipes',{...recipe,song:{title:'Book song',youtubeUrl:url}})).status,400);
+    assert.equal((await post('/api/recipes',{...recipe,song:{title:'A soundtrack',youtubeUrl:url}})).status,400);
   }
   const noTitle=await post('/api/recipes',{...recipe,song:{youtubeUrl:'https://www.youtube.com/watch?v=M7lc1UVf-VE'}});
   assert.equal(noTitle.status,400);
@@ -145,4 +141,51 @@ test('missing Apple Music setup is reported honestly; signing keys stay server-s
   const [header,payload,sig]=config.developerToken.split('.');
   assert.equal(JSON.parse(Buffer.from(payload,'base64url')).iss,'test-team');
   assert.ok(await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pair.publicKey,Buffer.from(sig,'base64url'),new TextEncoder().encode(header+'.'+payload)));
+});
+
+test('new drinks go into Others; matching names merge and never create empty-ingredient duplicates',async t=>{
+  const {post,request}=setup(t);
+  const first=await(await post('/api/recipes',{id:'new-one',name:'My Summer Drink',ingredients:[],notes:'First note'})).json();
+  assert.equal(first.recipe.collection,'others');assert.equal(first.merged,false);
+  const same=await(await post('/api/recipes',{id:'new-two',name:'my summer drink!',ingredients:[],notes:'Second note'})).json();
+  assert.equal(same.merged,true);assert.equal(same.recipe.id,first.recipe.id);assert.match(same.recipe.notes,/First note/);assert.match(same.recipe.notes,/Second note/);
+  await post('/api/recipes',{id:'new-three',name:'Another new drink',ingredients:[]});
+  const state=await(await request('/api/state')).json();assert.equal(state.recipes.length,67);
+  const seeded=await(await post('/api/recipes',{id:'new-fiftini',name:'Fiftini',ingredients:[]})).json();assert.equal(seeded.recipe.id,'fiftini');assert.equal(seeded.merged,true);
+});
+test('complete ingredient matches record alternate names in notes, with unit normalization',async t=>{
+  const {post,request}=setup(t);
+  const ingredients=[{name:'Gin',amount:'5 cl'},{name:'Lime juice',amount:'25 ml'}];
+  const first=await(await post('/api/recipes',{id:'new-one',name:'Lime Time',ingredients,method:'Shake with ice'})).json();
+  const second=await(await post('/api/recipes',{id:'new-two',name:'Citrus Hour',ingredients:[{name:'lime juice',amount:'25 millilitres'},{name:'GIN',amount:'50 ml'}],method:'Shake with ice'})).json();
+  assert.equal(second.merged,true);assert.equal(second.recipe.id,first.recipe.id);assert.deepEqual(second.recipe.aliases,['Citrus Hour']);assert.match(second.recipe.notes,/Also called “Citrus Hour”/);
+  const state=await(await request('/api/state')).json();assert.equal(state.recipes.length,66);assert.equal(state.recipes.find(r=>r.id===first.recipe.id).name,'Lime Time');
+  const changed=await(await post('/api/recipes',{id:'new-three',name:'Stronger Citrus',ingredients:[{name:'Gin',amount:'75 ml'},{name:'Lime juice',amount:'25 ml'}]})).json();assert.equal(changed.merged,false);
+});
+test('explicit alternate names are idempotent, searchable and cannot cross journals',async t=>{
+  const {post,request}=setup(t);const data={id:'new-name',name:'My birthday martini',sameAsId:'fiftini',ingredients:[],notes:'Birthday favorite'};
+  for(let n=0;n<2;n++)assert.equal((await post('/api/recipes',data)).status,200);
+  const mine=(await(await request('/api/state')).json()).recipes.find(r=>r.id==='fiftini');assert.deepEqual(mine.aliases,['My birthday martini']);assert.equal(mine.notes.split('Also called').length,2);
+  const byAlias=await(await post('/api/recipes',{id:'by-alias',name:'My birthday martini',ingredients:[]})).json();assert.equal(byAlias.recipe.id,'fiftini');
+  const theirs=(await(await request('/api/state',{},'someone-else')).json()).recipes.find(r=>r.id==='fiftini');assert.deepEqual(theirs.aliases,[]);
+  await post('/api/recipes',{...mine,notes:'Edited notes'});const after=(await(await request('/api/state')).json()).recipes.find(r=>r.id==='fiftini');assert.match(after.notes,/Edited notes/);assert.match(after.notes,/My birthday martini/);
+});
+test('concurrent alternate names retain both notes',async t=>{
+  const {post,request}=setup(t);
+  const results=await Promise.all(['Party pour','Weekend pour'].map((name,n)=>post('/api/recipes',{id:'name-'+n,name,sameAsId:'fiftini',ingredients:[]})));
+  assert.deepEqual(results.map(r=>r.status),[200,200]);
+  const saved=(await(await request('/api/state')).json()).recipes.find(r=>r.id==='fiftini');assert.deepEqual(new Set(saved.aliases),new Set(['Party pour','Weekend pour']));assert.match(saved.notes,/Party pour/);assert.match(saved.notes,/Weekend pour/);
+});
+test('seed soundtracks fill empty old overrides while personal music stays intact',async t=>{
+  const {env,request,post}=setup(t);await env.DB.prepare('INSERT INTO recipes (user_id,id,data) VALUES (?,?,?)').bind('rhea','fiftini',JSON.stringify({id:'fiftini',name:'Fiftini',ingredients:[],notes:'Keep me',song:{title:'',url:'',youtubeUrl:''}})).run();
+  let saved=(await(await request('/api/state')).json()).recipes.find(r=>r.id==='fiftini');assert.equal(saved.song.title,'Fifteen');assert.equal(saved.notes,'Keep me');
+  await post('/api/recipes',{...saved,song:{title:'My choice',artist:'Another artist',youtubeUrl:'https://youtu.be/M7lc1UVf-VE'}});
+  saved=(await(await request('/api/state')).json()).recipes.find(r=>r.id==='fiftini');assert.equal(saved.song.title,'My choice');
+});
+test('deleting one of several pours only removes that pour and its photos',async t=>{
+  const {request,entry,objects}=setup(t);
+  for(const id of ['keep-first','remove-middle','keep-last'])assert.equal((await request('/api/entries',{method:'POST',body:entry(id,true)})).status,201);
+  assert.equal((await request('/api/entries/remove-middle',{method:'DELETE'})).status,200);
+  const state=await(await request('/api/state')).json();assert.deepEqual(new Set(state.entries.map(e=>e.id)),new Set(['keep-first','keep-last']));assert.equal(state.photos.length,2);assert.equal(objects.size,2);assert.equal(state.recipes.length,65);
+  assert.equal((await request('/api/photos/keep-first')).status,200);assert.equal((await request('/api/photos/remove-middle')).status,404);
 });
