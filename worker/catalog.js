@@ -71,9 +71,10 @@ const SOUNDTRACKS = {
     "N-FYySSy0rM"
   ],
   "bitter-than-revenge": [
-    "Better Than Revenge (Taylor's Version)",
-    "Speak Now (Taylor's Version)",
-    "EH70M5OeS4o"
+    "Better Than Revenge",
+    "Speak Now (2010)",
+    "ziRR-doZAtg",
+    "https://music.apple.com/us/song/better-than-revenge/1440920711"
   ],
   "shake-of-grace": [
     "State of Grace (Taylor's Version)",
@@ -672,7 +673,7 @@ export const CATALOG = [
   }
 ].map((entry, index) => ({
   ...entry, index, collection: 'book', catalogId: entry.id, aliases: [], notes: '', ingredients: [], method: '', glass: '',
-  song: { title: SOUNDTRACKS[entry.id][0], artist: 'Taylor Swift', album: SOUNDTRACKS[entry.id][1], url: '', youtubeUrl: 'https://www.youtube.com/watch?v='+SOUNDTRACKS[entry.id][2], suggested: true }, confirmed: false,
+  song: { title: SOUNDTRACKS[entry.id][0], artist: 'Taylor Swift', album: SOUNDTRACKS[entry.id][1], url: SOUNDTRACKS[entry.id][3]||'', youtubeUrl: 'https://www.youtube.com/watch?v='+SOUNDTRACKS[entry.id][2], suggested: true }, confirmed: false,
   titleSource: PUBLISHER_IDS.has(entry.id) ? BOOK.source : BOOK.catalogSource,
   pageSource: BOOK.catalogSource
 }));
