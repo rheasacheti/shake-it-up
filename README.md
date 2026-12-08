@@ -2,7 +2,7 @@
 
 A personal cocktail journal for **Shake It Up: Delicious cocktails inspired by the music of Taylor Swift**, published by Welbeck (ISBN 9781035419869).
 
-Browse the collection, log every time you make a cocktail, add ratings and notes, save photos, keep favorites, and track the ingredients on your bar cart. Each recipe can have its exact suggested-listening song and an Apple Music link.
+Browse the collection, log every time you make a cocktail, add ratings and notes, save photos, keep favorites, and track the ingredients on your bar cart. Each recipe can have its exact suggested-listening song and YouTube or Apple Music links.
 
 ## Run locally
 
@@ -28,6 +28,14 @@ npm run validate
 - You can log a cocktail and add photos while following the physical book. Adding a photo to an existing pour never creates a second pour.
 - Bar-cart matching compares ingredient names, ignoring case, whitespace, and accents. It does not infer substitutes or sufficient quantities.
 
+## YouTube playback
+
+YouTube is the default provider. Add a specific YouTube song/video link to the book pairing, then log a pour or upload a photo. The app uses the official IFrame Player API with a visible player, standard controls, an origin parameter, and privacy-enhanced embedding. It requires no developer token or Premium subscription. The song title and chosen recording still come from your book; the app does not guess a video.
+
+Settings let you choose YouTube or Apple Music. If the preferred provider has no link for a recipe, the other saved link is used. Browser autoplay restrictions can require a tap inside the player. Unavailable or embedding-restricted videos offer an “Open in YouTube” link. The player stays at least 200 pixels tall and is never hidden while playing.
+
+See [YouTube’s official IFrame API](https://developers.google.com/youtube/iframe_api_reference). Playback still needs a real-browser test.
+
 ## Apple Music
 
 MusicKit JS v3 handles Apple authorization and playback in the browser. Configure either:
@@ -41,7 +49,7 @@ See [Apple's MusicKit guide](https://developer.apple.com/musickit/) and [MusicKi
 
 Full-song playback requires user authorization and an active Apple Music subscription. Pair a recipe with a specific song URL, preserving the intended recording. Apple Music album URLs must include the song's `i` parameter.
 
-After a successful journal or photo save, the app attempts to play the paired song when automatic playback is enabled. A browser gesture restriction, failed playback, missing setup, or unavailable subscription cannot roll back or repeat the saved entry. A visible player provides another Play button and an Apple Music link. Without developer setup, the app accurately shows that setup is needed.
+After a successful journal or photo save, the app attempts to play the paired song when automatic playback is enabled. A browser gesture restriction, failed playback, missing setup, or unavailable subscription cannot roll back or repeat the saved entry. A visible player provides another Play button and YouTube or Apple Music links. Without developer setup, the app accurately shows that setup is needed.
 
 Live playback still needs verification with a configured Apple developer account and an authorized subscriber.
 

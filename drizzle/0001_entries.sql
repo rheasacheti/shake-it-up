@@ -1,0 +1,1 @@
+CREATE TABLE entries (user_id TEXT NOT NULL, id TEXT NOT NULL, recipe_id TEXT NOT NULL, made_on TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', rating INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, PRIMARY KEY (user_id, id));

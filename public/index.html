@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6c6d2">
+  <meta name="description" content="Your personal companion to Shake It Up. Make the cocktails, keep the memories, play the soundtrack.">
+  <title>Shake It Up · Your cocktail era</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to cocktails</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#collection" class="brand" aria-label="Shake It Up home"><span class="brand-glass" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M12 16h40L34 36v14h10v4H20v-4h10V36Z" fill="#354694"/><path d="m19 21 13 14 13-14Z" fill="#c5dd81"/><circle cx="40" cy="19" r="5" fill="#cf3f66"/></svg></span><span>SHAKE<br>IT UP<span class="brand-star">✦</span></span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button data-view="collection" class="nav-link active">The collection</button>
+        <button data-view="journal" class="nav-link">My journal <span id="journal-count">0</span></button>
+        <button data-view="pantry" class="nav-link">My bar cart</button>
+      </nav>
+      <div class="header-actions"><button class="music-connect" data-action="music"><span aria-hidden="true">♫</span><span id="music-status">Apple Music</span></button><button class="icon-button" data-action="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg></button></div>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="hero-copy"><p class="eyebrow"><span class="tiny-star">✦</span> THE UNOFFICIAL AFTER-PARTY</p><h1 id="hero-title">Welcome to<br>your <em>cocktail era.</em></h1><p class="hero-description">Make the cocktails. Play the songs.<br>Keep a little memory of every pour.</p><button class="button button-blue" data-action="browse">Find my next cocktail</button></div>
+      <div class="hero-art" aria-hidden="true"><span class="hero-spark spark-a">✧</span><span class="hero-spark spark-b">✦</span><div class="vinyl"><div class="vinyl-label"><span>SHAKE IT UP</span><span>THE HOME BAR SESSIONS</span></div></div><svg class="hero-cocktail" viewBox="0 0 340 370"><defs><linearGradient id="drink" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#b9d36a"/><stop offset="1" stop-color="#ddeaac"/></linearGradient></defs><ellipse cx="168" cy="337" rx="105" ry="12" fill="#bc5873" opacity=".16"/><path d="M65 84h211l-99 111v118h53v12H111v-12h53V195Z" fill="#fff" fill-opacity=".47" stroke="#313d8d" stroke-width="5" stroke-linejoin="round"/><path d="m83 102 87 90 86-90Z" fill="url(#drink)"/><path d="m78 88 86 103" stroke="#fff" stroke-opacity=".8" stroke-width="5"/><path d="m195 51 64 90" stroke="#534a2d" stroke-width="5" stroke-linecap="round"/><ellipse cx="220" cy="83" rx="18" ry="14" fill="#647b35" transform="rotate(53 220 83)"/><ellipse cx="221" cy="82" rx="5" ry="7" fill="#d7655c" transform="rotate(53 221 82)"/><path d="m110 118 23 23m9-28 17 17" stroke="#f9ffe8" stroke-width="5" stroke-linecap="round"/></svg><div class="hero-sticker"><strong>65</strong><span>COCKTAILS<br>ONE BOOK</span></div><span class="hero-handwriting">a soundtrack<br>with every sip</span></div>
+    </section>
+    <section class="stats-strip" aria-label="Your progress"><div><span class="stat-icon">♧</span><span><strong id="unique-count">0</strong> <span>of 65 cocktails made</span></span></div><div><span class="stat-icon">♡</span><span><strong id="pour-count">0</strong> <span>memories mixed</span></span></div><div><span class="stat-icon">▧</span><span><strong id="photo-count">0</strong> <span>photos saved</span></span></div><div class="progress-stats"><span id="progress-label">Your first pour is waiting</span><div class="progress-track"><div id="progress-fill"></div></div></div></section>
+    <section class="workspace" id="workspace">
+      <div class="section-heading"><div><p class="eyebrow" id="section-eyebrow">THE COLLECTION</p><h2 id="section-title">Pick your next pour.</h2></div><button class="button button-outline" data-action="add-recipe" id="add-button"><span>＋</span> Add from my book</button></div>
+      <div class="collection-tools" id="collection-tools"><div class="filter-tabs" role="group" aria-label="Filter cocktails"><button class="filter active" data-filter="all">All cocktails</button><button class="filter" data-filter="made">Made it</button><button class="filter" data-filter="unmade">To try</button><button class="filter" data-filter="favorites">Favorites</button><button class="filter" data-filter="ready">Can make</button></div><label class="search-box"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="search" placeholder="Find a cocktail, ingredient, or song" aria-label="Search cocktails"></label></div>
+      <div class="collection-caption" id="collection-caption"><span id="result-count">Opening your collection…</span><span>Recipes from Welbeck’s <em>Shake It Up</em></span></div>
+      <div id="content" aria-live="polite"><div class="loading-state"><span class="spinner"></span><p>Setting the table…</p></div></div>
+    </section>
+    <aside class="book-note" id="book-note"><span class="book-symbol" aria-hidden="true">✦</span><div><strong>Your book. Your bar cart. Your memories.</strong><p>The recipes belong to <em>Shake It Up</em>. The photos and little reviews are all yours.</p></div><a href="https://www.hachette.co.uk/titles/none/shake-it-up/9781035419869/" target="_blank" rel="noopener noreferrer">About the book</a></aside>
+  </main>
+  <footer><a href="#collection" class="footer-logo">SHAKE IT UP <span>✦</span></a><span>A personal companion to the Welbeck book · Unofficial fan project</span><button data-action="settings">Make it yours</button></footer>
+  <div class="mini-player" id="mini-player" hidden></div>
+  <div class="toast-region" id="toasts" aria-live="polite"></div>
+  <dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"></div></dialog>
+  <noscript><p class="error-banner">Turn on JavaScript to use your cocktail journal.</p></noscript>
+</body>
+</html>
