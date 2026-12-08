@@ -51,7 +51,11 @@ test('Vercel login rejects cross-origin requests and rate limits repeated failur
 });
 test('unconfigured Vercel deployment gives actionable setup without writing temporary data',async t=>{
   const s=setup(t,{env:{DATABASE_URL:''}});const response=await s.request('/login');assert.equal(response.status,503);
-  assert.ok((await response.text()).includes('Neon Postgres'));assert.equal(s.calls(),0);
+  const html=await response.text();
+  assert.ok(html.includes('Neon Postgres'));assert.ok(html.includes('Your passphrase has not been checked'));
+  assert.ok(html.includes('Check setup again'));assert.equal(html.includes('name="password"'),false);
+  const attemptedLogin=await s.login();assert.equal(attemptedLogin.status,503);
+  assert.equal(attemptedLogin.headers.has('set-cookie'),false);assert.equal(s.calls(),0);
 });
 test('Vercel rewrite preserves API routing and private photo storage survives requests',async t=>{
   const s=setup(t);const cookie=s.cookie(await s.login());

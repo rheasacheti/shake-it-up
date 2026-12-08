@@ -17,9 +17,14 @@ function authorized(request,env,now){
   const parts=token.split('.');if(parts.length!==2||!equal(parts[1],signature(parts[0],env)))return false;
   try{const data=JSON.parse(Buffer.from(parts[0],'base64url'));return data.owner==='journal-owner'&&Number.isInteger(data.exp)&&data.exp>now&&data.exp<=now+SESSION_SECONDS;}catch{return false;}
 }
-function loginPage(message='',status=200){
+function loginPage(message='',status=200,{setup=false,steps=[]}={}){
   // Only fixed application messages enter this HTML; no request input is echoed.
-  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open your journal · Shake It Up</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"></head><body class="login-page"><main class="login-card"><p class="eyebrow">SHAKE IT UP ✦</p><h1>Your cocktail era.<br>Your little journal.</h1><p>Unlock your recipes, photos, and memories.</p>${message?`<div class="info-banner" role="status">${message}</div>`:''}<form method="post" action="/login"><label class="field"><span>Journal passphrase</span><input type="password" name="password" required maxlength="256" autocomplete="current-password" autofocus></label><button class="button button-blue" type="submit">Open my journal</button></form><p class="login-note">Your passphrase is set in this project’s Vercel environment variables.</p></main></body></html>`,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+  const heading=setup?'One setup step left.':'Your cocktail era.<br>Your little journal.';
+  const introduction=setup?'Finish setting up your journal to save your cocktails, photos, and memories.':'Unlock your recipes, photos, and memories.';
+  const controls=setup
+    ? `<ol class="setup-steps">${steps.map(step=>`<li>${step}</li>`).join('')}</ol><a class="button button-blue" href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Open Vercel dashboard</a><a class="setup-recheck" href="/login">Check setup again</a>`
+    : '<form method="post" action="/login"><label class="field"><span>Journal passphrase</span><input type="password" name="password" required maxlength="256" autocomplete="current-password" autofocus></label><button class="button button-blue" type="submit">Open my journal</button></form><p class="login-note">Your passphrase is set in this project’s Vercel environment variables.</p>';
+  return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${setup?'Finish setup':'Open your journal'} · Shake It Up</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"></head><body class="login-page"><main class="login-card"><p class="eyebrow">SHAKE IT UP ✦</p><h1>${heading}</h1><p>${introduction}</p>${message?`<div class="info-banner" role="status">${message}</div>`:''}${controls}</main></body></html>`,{status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
 }
 
 export function createVercelHandler({env=process.env,storageFactory=connectNeon,clock=()=>Math.floor(Date.now()/1000)}={}){
@@ -38,8 +43,17 @@ export function createVercelHandler({env=process.env,storageFactory=connectNeon,
         const now=clock();
         const configured=typeof env.JOURNAL_PASSWORD==='string'&&env.JOURNAL_PASSWORD.length>=12&&env.JOURNAL_PASSWORD.length<=256;
         if(url.pathname==='/api/auth/login'){
-          if(!configured)return secure(loginPage('Set JOURNAL_PASSWORD to a private passphrase of at least 12 characters in Vercel, then redeploy.',503));
-          if(!connectionString())return secure(loginPage('Connect a Neon Postgres database in this project’s Vercel Storage tab, then redeploy. This keeps your journal and photos saved.',503));
+          if(!configured)return secure(loginPage('Set JOURNAL_PASSWORD to a private passphrase of at least 12 characters in Vercel, then redeploy.',503,{setup:true,steps:[
+            'Open this project in Vercel and select Settings, then Environment Variables.',
+            'Set JOURNAL_PASSWORD to your private passphrase and select Production.',
+            'Redeploy the project, then return here to sign in.'
+          ]}));
+          if(!connectionString())return secure(loginPage('This deployment has no database connection yet. Your passphrase has not been checked.',503,{setup:true,steps:[
+            'Open this project in Vercel, select Storage, then Create Database.',
+            'Choose Neon Postgres and connect it to this project with Production selected. Keep the default environment-variable names.',
+            'If Neon is already connected, check that DATABASE_URL or POSTGRES_URL is available in this project’s Production environment.',
+            'Redeploy the project so it receives the connection, then return here to sign in.'
+          ]}));
           if(request.method==='GET')return secure(loginPage());
           if(request.method!=='POST')return secure(json({error:'Method not allowed.'},405));
           if(request.headers.get('origin')!==url.origin)return secure(json({error:'Open your journal to sign in.'},403));
