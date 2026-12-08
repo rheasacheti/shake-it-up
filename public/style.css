@@ -24,3 +24,5 @@
 .song-links{margin-top:12px}.song-links a{font-size:13px}
 
 .recipe-delete{border-top:1px solid var(--line);margin-top:26px;padding-top:18px}.recipe-delete .text-button{color:#a42b48}
+
+.stat-icon svg{display:block;width:1em;height:1em}
