@@ -36,9 +36,9 @@ export function createVercelHandler({env=process.env,storageFactory=connectNeon,
         if(url.pathname==='/login')url.pathname='/api/auth/login';
         const request=new Request(url,original);
         const now=clock();
-        const configured=typeof env.JOURNAL_PASSWORD==='string'&&env.JOURNAL_PASSWORD.length>=16&&env.JOURNAL_PASSWORD.length<=256;
+        const configured=typeof env.JOURNAL_PASSWORD==='string'&&env.JOURNAL_PASSWORD.length>=12&&env.JOURNAL_PASSWORD.length<=256;
         if(url.pathname==='/api/auth/login'){
-          if(!configured)return secure(loginPage('Set JOURNAL_PASSWORD to a private passphrase of at least 16 characters in Vercel, then redeploy.',503));
+          if(!configured)return secure(loginPage('Set JOURNAL_PASSWORD to a private passphrase of at least 12 characters in Vercel, then redeploy.',503));
           if(!connectionString())return secure(loginPage('Connect a Neon Postgres database in this project’s Vercel Storage tab, then redeploy. This keeps your journal and photos saved.',503));
           if(request.method==='GET')return secure(loginPage());
           if(request.method!=='POST')return secure(json({error:'Method not allowed.'},405));

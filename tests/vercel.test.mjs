@@ -27,6 +27,14 @@ test('Vercel login sets secure cookie and exposes private journal only after aut
   const response=await s.request('/api/state',{headers:{cookie:s.cookie(login)}});assert.equal(response.status,200);
   const state=await response.json();assert.equal(state.recipes.length,10);assert.equal(state.signOut,'/api/auth/logout');
 });
+test('a 12-character journal passphrase can log in while shorter configuration stays locked',async t=>{
+  const accepted=setup(t,{env:{JOURNAL_PASSWORD:'test-pass123'}});
+  const login=await accepted.login();assert.equal(login.status,303);
+  assert.equal((await accepted.request('/api/state',{headers:{cookie:accepted.cookie(login)}})).status,200);
+  const rejected=setup(t,{env:{JOURNAL_PASSWORD:'test-pass12'}});
+  const response=await rejected.request('/login');assert.equal(response.status,503);
+  assert.ok((await response.text()).includes('at least 12 characters'));assert.equal(rejected.calls(),0);
+});
 test('invalid, tampered and expired sessions are rejected',async t=>{
   const s=setup(t);assert.equal((await s.login('incorrect')).status,401);
   const session=s.cookie(await s.login());

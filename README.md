@@ -24,7 +24,7 @@ npm run validate
 
 1. In [Vercel New Project](https://vercel.com/new), import `rheasacheti/shake-it-up`. Connecting your GitHub account is separate from importing this particular repository.
 2. Keep the settings supplied by `vercel.json`: Framework **Other**, Build Command `npm run build:vercel`, Output Directory `public`, and Node.js **24.x**.
-3. Add the environment variable `JOURNAL_PASSWORD`: a unique private passphrase of **at least 16 characters**. Set this in Vercel, never in a committed file.
+3. Add the environment variable `JOURNAL_PASSWORD`: a unique private passphrase of **at least 12 characters**. Set this in Vercel, never in a committed file.
 4. Deploy the project. In the project's **Storage** tab, connect **Neon Postgres**. Use its integration to set `DATABASE_URL` (the app also accepts `POSTGRES_URL`).
 5. **Redeploy** after connecting the database. The build applies the checked-in migrations, then the journal is ready. Open the deployment and unlock it with your passphrase.
 
@@ -89,6 +89,6 @@ Mutation endpoints require a same-origin request. SQL queries use bound paramete
 
 Integration tests cover account isolation, unauthenticated access, cross-origin writes, idempotent logging, photo attachment without double counting, private media, invalid uploads and dates, recipe confirmation, safe song links, ingredient/favorite persistence, deletion, failed-write cleanup, and ES256 token verification.
 
-All 20 backend tests pass. Browser QA and live Vercel/Neon connectivity were unavailable in the build environment. Real YouTube playback and Apple Music authorization need a browser test after configuration.
+All 21 backend tests pass. Browser QA and live Vercel/Neon connectivity were unavailable in the build environment. Real YouTube playback and Apple Music authorization need a browser test after configuration.
 
 This is an unofficial personal companion, unaffiliated with Taylor Swift or the publisher. Recipes remain attributed to the book.
