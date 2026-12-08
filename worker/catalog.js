@@ -343,6 +343,136 @@ const SOUNDTRACKS = {
   ]
 };
 
+// Recipe details transcribed from the five supplied page photos.
+const RECIPE_DETAILS = {
+  "tim-mcstraw": {
+    "ingredients": [
+      {
+        "name": "Bourbon",
+        "amount": "2 oz. (60 ml / 4 tbsp.)"
+      },
+      {
+        "name": "Fresh lemon juice",
+        "amount": "1 oz. (30 ml / 2 tbsp.)"
+      },
+      {
+        "name": "Gomme syrup",
+        "amount": "½ oz. (15 ml / 1 tbsp.)"
+      },
+      {
+        "name": "Grenadine",
+        "amount": "1 dash"
+      }
+    ],
+    "method": "Shake the ingredients, then strain into an ice-filled old-fashioned glass.\nAdd a straw to serve.",
+    "glass": "Old-fashioned glass",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8721.HEIC"
+    }
+  },
+  "lemon-drop-on-my-guitar": {
+    "ingredients": [
+      {
+        "name": "Lemon wedge",
+        "amount": "1"
+      },
+      {
+        "name": "Sugar",
+        "amount": "1 tsp."
+      },
+      {
+        "name": "Vodka",
+        "amount": "1 oz. (30 ml / 2 tbsp.)"
+      }
+    ],
+    "method": "Dip the lemon wedge in the sugar and pour the vodka into a shot glass.\nDrink the vodka first, then suck the lemon.",
+    "glass": "Shot glass",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8722.HEIC"
+    }
+  },
+  "should-ve-said-prosecco": {
+    "ingredients": [
+      {
+        "name": "Campari",
+        "amount": "1 oz. (30 ml / 2 tbsp.)"
+      },
+      {
+        "name": "Sweet vermouth",
+        "amount": "½ oz. (15 ml / 1 tbsp.)"
+      },
+      {
+        "name": "Champagne or Prosecco",
+        "amount": "To top up"
+      }
+    ],
+    "method": "Shake the Campari and sweet vermouth, then pour into a champagne flute.\nFill up with Champagne or Prosecco and serve.",
+    "glass": "Champagne flute",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8723.HEIC"
+    }
+  },
+  "whisky-sour-song": {
+    "ingredients": [
+      {
+        "name": "Whisky",
+        "amount": "2 oz. (60 ml / 4 tbsp.)"
+      },
+      {
+        "name": "Fresh lemon juice",
+        "amount": "1 oz. (30 ml / 2 tbsp.)"
+      },
+      {
+        "name": "Gomme syrup",
+        "amount": "½ oz. (15 ml / 1 tbsp.)"
+      }
+    ],
+    "method": "Shake the whisky, lemon juice and syrup, then pour into an old-fashioned glass and serve.",
+    "glass": "Old-fashioned glass",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8724.HEIC"
+    }
+  },
+  "paloma-me-when-i-m-with-you": {
+    "ingredients": [
+      {
+        "name": "Tequila",
+        "amount": "2 oz. (60 ml / 4 tbsp.)"
+      },
+      {
+        "name": "Grapefruit juice",
+        "amount": "2 oz. (60 ml / 4 tbsp.)"
+      },
+      {
+        "name": "Agave syrup",
+        "amount": "1 oz. (30 ml / 2 tbsp.)"
+      },
+      {
+        "name": "Lime juice",
+        "amount": "Juice of 1 lime"
+      },
+      {
+        "name": "Soda water",
+        "amount": "To top up"
+      },
+      {
+        "name": "Grapefruit slice",
+        "amount": "1, to garnish"
+      }
+    ],
+    "method": "Shake all of the ingredients, except the soda water, in a shaker with ice.\nStrain into a salt-rimmed margarita glass.\nTop with the soda water and garnish with the grapefruit slice and serve.",
+    "glass": "Salt-rimmed margarita glass",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8725.HEIC"
+    }
+  }
+};
+
 export const CATALOG = [
   {
     "id": "tim-mcstraw",
@@ -674,6 +804,7 @@ export const CATALOG = [
 ].map((entry, index) => ({
   ...entry, index, collection: 'book', catalogId: entry.id, aliases: [], notes: '', ingredients: [], method: '', glass: '',
   song: { title: SOUNDTRACKS[entry.id][0], artist: 'Taylor Swift', album: SOUNDTRACKS[entry.id][1], url: SOUNDTRACKS[entry.id][3]||'', youtubeUrl: 'https://www.youtube.com/watch?v='+SOUNDTRACKS[entry.id][2], suggested: true }, confirmed: false,
+  ...(RECIPE_DETAILS[entry.id]||{}),
   titleSource: PUBLISHER_IDS.has(entry.id) ? BOOK.source : BOOK.catalogSource,
   pageSource: BOOK.catalogSource
 }));

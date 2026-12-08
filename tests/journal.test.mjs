@@ -29,7 +29,8 @@ test('starting collection has distinct stable IDs and editable soundtrack sugges
   const {request}=setup(t);const state=await(await request('/api/state')).json();
   assert.equal(state.recipes.length,65);assert.equal(new Set(state.recipes.map(r=>r.id)).size,65);
   assert.equal(state.recipes.find(r=>r.id==='fiftini').page,42);
-  for(const recipe of state.recipes){assert.deepEqual(recipe.ingredients,[]);assert.ok(recipe.song.title);assert.match(recipe.song.youtubeUrl,/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/);assert.equal(recipe.song.artist,'Taylor Swift');assert.equal(recipe.song.suggested,true);}
+  assert.equal(state.recipes.filter(r=>r.ingredients.length).length,5);
+  for(const recipe of state.recipes){if(!recipe.recipeSource)assert.deepEqual(recipe.ingredients,[]);assert.ok(recipe.song.title);assert.match(recipe.song.youtubeUrl,/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/);assert.equal(recipe.song.artist,'Taylor Swift');assert.equal(recipe.song.suggested,true);}
 });
 
 test('logging is durable, idempotent and isolated by user',async t=>{
@@ -188,4 +189,17 @@ test('deleting one of several pours only removes that pour and its photos',async
   assert.equal((await request('/api/entries/remove-middle',{method:'DELETE'})).status,200);
   const state=await(await request('/api/state')).json();assert.deepEqual(new Set(state.entries.map(e=>e.id)),new Set(['keep-first','keep-last']));assert.equal(state.photos.length,2);assert.equal(objects.size,2);assert.equal(state.recipes.length,65);
   assert.equal((await request('/api/photos/keep-first')).status,200);assert.equal((await request('/api/photos/remove-middle')).status,404);
+});
+
+test('new source details fill empty old recipes while preserving custom recipes, notes and journal entries',async t=>{
+  const {env,request,entry}=setup(t);
+  const id='tim-mcstraw';
+  await env.DB.prepare('INSERT INTO recipes (user_id,id,data) VALUES (?,?,?)').bind('rhea',id,JSON.stringify({id,name:'Tim McStraw',ingredients:[],method:'',glass:'',notes:'Keep this note',aliases:['Party pour']})).run();
+  const form=entry('keep-memory');form.set('recipeId',id);await request('/api/entries',{method:'POST',body:form});
+  let state=await(await request('/api/state')).json();let saved=state.recipes.find(r=>r.id===id);
+  assert.equal(state.recipes.length,65);assert.equal(saved.ingredients.length,4);assert.equal(saved.ingredients[0].name,'Bourbon');assert.match(saved.method,/ice-filled/);assert.equal(saved.glass,'Old-fashioned glass');assert.equal(saved.notes,'Keep this note');assert.deepEqual(saved.aliases,['Party pour']);assert.equal(state.entries[0].id,'keep-memory');
+  const custom={...saved,ingredients:[{name:'My bourbon',amount:'45 ml'}],method:'My own method',glass:'My glass'};
+  await env.DB.prepare('UPDATE recipes SET data = ? WHERE user_id = ? AND id = ?').bind(JSON.stringify(custom),'rhea',id).run();
+  state=await(await request('/api/state')).json();saved=state.recipes.find(r=>r.id===id);
+  assert.deepEqual(saved.ingredients,custom.ingredients);assert.equal(saved.method,custom.method);assert.equal(saved.glass,custom.glass);assert.equal(saved.notes,'Keep this note');assert.equal(state.entries[0].id,'keep-memory');
 });

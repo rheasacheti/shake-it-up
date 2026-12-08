@@ -28,7 +28,7 @@ Apple Music appears in Settings only when configured. To enable it, set `APPLE_M
 
 The 65 initial cocktail names and internal page references were sourced from *Shake It Up: Delicious cocktails inspired by the music of Taylor Swift*, Welbeck, ISBN 9781035419869, using the [publisher listing](https://www.hachette.co.uk/titles/none/shake-it-up/9781035419869/) and the [Ingram Syndetics contents listing at Better World Books](https://www.betterworldbooks.com/product/detail/shake-it-up-delicious-cocktails-inspired-by-the-music-of-taylor-swift-9781035419869). Stable IDs preserve existing journal references. Bibliographic metadata stays internal; it does not impose a workflow on the app.
 
-Ingredients and preparation instructions were not available in that listing and have not been invented. Soundtracks are app suggestions inspired by the drink names, using official artist videos or label-provided audio. They are not claimed as verified printed pairings. French 89 uses Blank Space as a suggested 1989-era soundtrack. Every pairing is editable.
+Ingredients and preparation instructions are available for Tim McStraw, Lemon Drop on My Guitar, Should’ve Said Prosecco, Whisky Sour Song, and Paloma Me When I’m With You, transcribed from five user-supplied page photos. Where the source leaves a top-up quantity unspecified, the app says “To top up”; no amount has been invented. The remaining drinks keep their recipe details empty until supplied. Soundtracks are app suggestions inspired by the drink names, using official artist videos or label-provided audio. They are not claimed as verified printed pairings. French 89 uses Blank Space as a suggested 1989-era soundtrack. Every pairing is editable.
 
 ## Implementation
 

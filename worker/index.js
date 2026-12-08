@@ -92,7 +92,7 @@ function hydrated(recipe,printed=null) {
   const oldRevengeVideo=['EH70M5OeS4o','ziRR-doZAtg'].some(id=>recipe.song?.youtubeUrl==='https://www.youtube.com/watch?v='+id);
   const previousRevengeDefault=base?.id==='bitter-than-revenge'&&oldRevengeVideo&&(!recipe.song.url||recipe.song.url===base.song.url)&&['betterthanrevenge','betterthanrevengetaylorsversion'].includes(nameKey(recipe.song.title));
   const song=previousRevengeDefault?base.song:recipe.song?.title?recipe.song:(base?.song||{title:'',album:'',url:'',youtubeUrl:''});
-  return {...(base||{}),...recipe,collection:base?'book':'others',catalogId:base?.id||null,aliases:Array.isArray(recipe.aliases)?recipe.aliases:[],notes:recipe.notes||'',song};
+  return {...(base||{}),...recipe,collection:base?'book':'others',catalogId:base?.id||null,aliases:Array.isArray(recipe.aliases)?recipe.aliases:[],notes:recipe.notes||'',ingredients:recipe.ingredients?.length?recipe.ingredients:(base?.ingredients||[]),method:recipe.method||base?.method||'',glass:recipe.glass||base?.glass||'',song};
 }
 function validateRecipe(data, existing) {
   if (!data || typeof data !== 'object') fail(400, 'Check the cocktail details.');
