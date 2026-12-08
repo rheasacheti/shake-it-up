@@ -29,7 +29,7 @@ test('starting collection has distinct stable IDs and editable soundtrack sugges
   const {request}=setup(t);const state=await(await request('/api/state')).json();
   assert.equal(state.recipes.length,65);assert.equal(new Set(state.recipes.map(r=>r.id)).size,65);
   assert.equal(state.recipes.find(r=>r.id==='fiftini').page,42);
-  assert.equal(state.recipes.filter(r=>r.ingredients.length).length,5);
+  assert.equal(state.recipes.filter(r=>r.ingredients.length).length,10);
   for(const recipe of state.recipes){if(!recipe.recipeSource)assert.deepEqual(recipe.ingredients,[]);assert.ok(recipe.song.title);assert.match(recipe.song.youtubeUrl,/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/);assert.equal(recipe.song.artist,'Taylor Swift');assert.equal(recipe.song.suggested,true);}
 });
 

@@ -343,7 +343,7 @@ const SOUNDTRACKS = {
   ]
 };
 
-// Recipe details transcribed from the five supplied page photos.
+// Recipe details transcribed from the supplied page photos, preserving source quantities.
 const RECIPE_DETAILS = {
   "tim-mcstraw": {
     "ingredients": [
@@ -469,6 +469,148 @@ const RECIPE_DETAILS = {
     "recipeSource": {
       "type": "user-supplied-photo",
       "filename": "IMG_8725.HEIC"
+    }
+  },
+  "fiftini": {
+    "ingredients": [
+      {
+        "name": "Noilly Prat vermouth",
+        "amount": "½ oz. (15 ml; conflicting source conversion: 1 tsp.)"
+      },
+      {
+        "name": "Chilled dry gin",
+        "amount": "3 oz. (90 ml / 6 tbsp.)"
+      },
+      {
+        "name": "Olive or lemon twist",
+        "amount": "To garnish"
+      }
+    ],
+    "method": "Place the vermouth in a shaker with ice. Shake and strain away the excess.\nAdd the gin. Stir and strain into a pre-chilled cocktail glass.\nAdd the olive or lemon twist. Serve.\nYou can vary the amount of vermouth to taste, but the principle remains the same.",
+    "glass": "Pre-chilled cocktail glass",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8727.webp"
+    }
+  },
+  "white-russian-horse": {
+    "ingredients": [
+      {
+        "name": "Vodka",
+        "amount": "1 oz. (30 ml / 2 tbsp.)"
+      },
+      {
+        "name": "Kahlúa",
+        "amount": "1 oz. (30 ml / 2 tbsp.)"
+      },
+      {
+        "name": "Heavy (double) cream",
+        "amount": "1 oz. (30 ml / 2 tbsp.)"
+      }
+    ],
+    "method": "Shake the ingredients, then strain into a martini glass and serve.\nAlternatively, layer the ingredients in an ice-filled old-fashioned glass.",
+    "glass": "Martini glass, or old-fashioned glass",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8728.webp"
+    }
+  },
+  "you-be-long-island-iced-tea-with-me": {
+    "ingredients": [
+      {
+        "name": "Lime juice",
+        "amount": "Juice of 1 lime"
+      },
+      {
+        "name": "Light rum",
+        "amount": "½ oz. (15 ml / 1 tbsp.)"
+      },
+      {
+        "name": "Vodka",
+        "amount": "½ oz. (15 ml / 1 tbsp.)"
+      },
+      {
+        "name": "Gin",
+        "amount": "½ oz. (15 ml / 1 tbsp.)"
+      },
+      {
+        "name": "Tequila",
+        "amount": "½ oz. (15 ml / 1 tbsp.)"
+      },
+      {
+        "name": "Triple sec",
+        "amount": "½ oz. (15 ml / 1 tbsp.)"
+      },
+      {
+        "name": "Cola",
+        "amount": "To top up"
+      }
+    ],
+    "method": "Squeeze the lime into a highball glass, then add ice cubes and the spirits and triple sec.\nStir and fill up with cola. Serve with straws.",
+    "glass": "Highball glass",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8729.webp"
+    }
+  },
+  "mr-perfectly-wine": {
+    "ingredients": [
+      {
+        "name": "Fresh lemon juice",
+        "amount": "¾ oz. (22 ml / 1½ tbsp.)"
+      },
+      {
+        "name": "Campari",
+        "amount": "¼ oz. (8 ml / ½ tbsp.)"
+      },
+      {
+        "name": "Cordial Campari",
+        "amount": "¾ oz. (22 ml / 1½ tbsp.)"
+      },
+      {
+        "name": "Champagne",
+        "amount": "To top up"
+      }
+    ],
+    "method": "Shake the lemon juice and both Camparis, then strain into a champagne flute.\nFill with Champagne, stir and serve.",
+    "glass": "Champagne flute",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8730.webp"
+    }
+  },
+  "back-to-decemberry": {
+    "ingredients": [
+      {
+        "name": "Brown sugar",
+        "amount": "1 tbsp."
+      },
+      {
+        "name": "Small limes",
+        "amount": "2, diced"
+      },
+      {
+        "name": "Raspberries",
+        "amount": "A few"
+      },
+      {
+        "name": "Blueberries",
+        "amount": "A few"
+      },
+      {
+        "name": "Strawberries",
+        "amount": "6, hulled and diced"
+      },
+      {
+        "name": "Cachaça",
+        "amount": "2 oz. (60 ml / 4 tbsp.)"
+      }
+    ],
+    "method": "Add the sugar and the pieces of lime to the bottom of a small bowl. Muddle the lime, releasing the juices, then add the berries.\nMuddle some more. Place a scoop of this mixture into an old-fashioned glass.\nAdd the cachaça and crushed ice and stir. Serve with a stirrer and a straw.",
+    "glass": "Old-fashioned glass",
+    "recipeSource": {
+      "type": "user-supplied-photo",
+      "filename": "IMG_8731.webp"
     }
   }
 };
